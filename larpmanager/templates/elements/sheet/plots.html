@@ -1,0 +1,10 @@
+{% load show_tags i18n %}
+{% if show_addit.plot %}
+    {% for pl in sheet_plots %}
+        <h1 class="c">{{ pl.name }}</h1>
+        {% if pl.text %}
+            <div class="plot">{% show_char pl run 1 %}</div>
+        {% endif %}
+        <hr class="clear" />
+    {% endfor %}
+{% endif %}

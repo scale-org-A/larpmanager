@@ -1,0 +1,262 @@
+{% extends "structure.html" %}
+{% load i18n static show_tags %}
+{% block main %}
+    <!-- Header -->
+    <header id="header"
+            class="alt {% if manage and is_sidebar_open %}sidebar{% endif %} no_v22">
+        <h1>
+            <span>
+                {% block title %}
+                {% endblock title %}
+            </span>
+        </h1>
+    </header>
+    <!-- Menu -->
+    {% include "elements/structure/menu.html" %}
+    {% block wrapper %}
+        <!-- Main -->
+        <div id="banner">
+            {% block banner %}
+            {% endblock banner %}
+        </div>
+        <!-- Wrapper -->
+        <div id="wrapper">
+            <div id="one" class="wrapper">
+                <div class="inner">
+                    {% if not request.GET.in_iframe and not request.GET.frame %}
+                        <div id="info_bar" class="only_v20">
+                            <span id="info">
+                                {% block info %}
+                                    {% if not frame %}
+                                        {% if form %}
+                                            {{ form.page_info }}
+                                        {% else %}
+                                            {{ page_info }}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endblock info %}
+                            </span>
+                            {% if tutorial %}
+                                | <a href="#"
+                                     class="feature_tutorial"
+                                     tut="{{ tutorial }}"
+                                     qtip="Tutorial"><i class="fa-solid fa-graduation-cap"></i> Tutorial</a>
+                            {% endif %}
+                            {% if config and not lite_mode %}
+                                | <a href="{{ config }}"
+                                     class="action-link"
+                                     data-modal-eligible="true"
+                                     data-slug="config"
+                                     qtip="Config"><i class="fa-solid fa-gear"></i> Config</a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    <div id="right_bar" class="no_v20 info nav main_nav no_mobile">
+                        {% if tutorial %}
+                            <a href="#"
+                               class="feature_tutorial"
+                               tut="{{ tutorial }}"
+                               qtip="Tutorial"><i class="fa-solid fa-graduation-cap"></i></a>
+                        {% endif %}
+                        {% if config and not lite_mode %}
+                            <a href="{{ config }}"
+                               class="action-link"
+                               data-modal-eligible="true"
+                               data-slug="config"
+                               qtip="Config"><i class="fa-solid fa-gear"></i></a>
+                        {% endif %}
+                    </div>
+                    {% block nav %}
+                        {% include "larpmanager/manage/nav.html" %}
+                    {% endblock nav %}
+                    <div class="page_{{ request_func_name }} {% block special %}{% endblock special %}">
+                        {% block content %}
+                        {% endblock content %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="footer"
+             class="lm {% if manage and is_sidebar_open %}sidebar{% endif %}">
+            <div class="inner">
+                {% if association.footer %}
+                    <div class="footer-text">
+                        <hr />
+                        {{ association.footer | safe }}
+                    </div>
+                {% endif %}
+                <table class="mob no_v22">
+                    <tr>
+                        {% if "help" in association.features %}
+                            <td>
+                                <p>
+                                    <a href=" {% if run %}{% url 'help' run.get_slug %}{% else %}{% url 'help' %}{% endif %} ">{% trans "Need help?" %}</a>
+                                </p>
+                            </td>
+                        {% endif %}
+                        {% if not main_site or main_site.gdpr %}
+                            <td>
+                                <p>
+                                    <a href="{% url 'privacy' %}">{% trans "Privacy Policy" %}</a>
+                                </p>
+                            </td>
+                        {% endif %}
+                        {% if "legal_notice" in association.features %}
+                            <td>
+                                <a href="{% url 'legal_notice' %}">{% trans "Legal Notice" %}</a>
+                            </td>
+                        {% endif %}
+                        <td>
+                            <a href="{% url 'ticket' %}">{% trans "Technical Support" %}</a>
+                        </td>
+                    </tr>
+                </table>
+                <p class="no_v22">
+                    <!-- Please, do not remove! -->
+                    Powered by <a href="https://{{ association.main_domain }}">{{ association.platform }}</a>
+                </p>
+            </div>
+        </div>
+        {% if association.demo %}
+            <div class="demo-footer">
+                <span>
+                    {% if association.demo_type_name %}
+                        {% blocktrans with name=association.demo_type_name %}You are exploring the "{{ name }}" demo.{% endblocktrans %}
+                    {% else %}
+                        {% trans "You are exploring a demo organization." %}
+                    {% endif %}
+                    {% trans "Only some of the platform features are activated." %}
+                </span>
+                <a href="//{{ association.main_domain }}/get-started/">{% trans "Would you like to try other demos, or are you ready to create your organization?" %} <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+            {% include "elements/demo_hint.html" %}
+        {% endif %}
+    {% endblock wrapper %}
+{% endblock main %}
+{% block css-req %}
+    <style>
+        @font-face {
+            font-family: 'easyreading';
+            src: url('{% static "fonts/easy_reading/EasyReadingPRO.ttf" %}');
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'opendyslexic';
+            src: url('{% static "node_modules/@fontsource/opendyslexic/files/opendyslexic-latin-400-normal.woff2" %}') format('woff2');
+            font-weight: 400;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'opendyslexic';
+            src: url('{% static "node_modules/@fontsource/opendyslexic/files/opendyslexic-latin-700-normal.woff2" %}') format('woff2');
+            font-weight: 700;
+            font-display: swap;
+        }
+    </style>
+    <link rel="preload"
+          href="{% static 'node_modules/@fortawesome/fontawesome-free/css/all.min.css' %}"
+          as="style"
+          data-async-css>
+    <noscript>
+        <link rel="stylesheet"
+              href="{% static 'node_modules/@fortawesome/fontawesome-free/css/all.min.css' %}">
+    </noscript>
+    {% include "elements/helpers/async-css.js" %}
+    <link rel="stylesheet"
+          href="{% static 'node_modules/jquery-toast-plugin/dist/jquery.toast.min.css' %}" />
+    <link rel="stylesheet"
+          href="{% static 'node_modules/datatables.net-dt/css/dataTables.dataTables.min.css' %}" />
+{% endblock css-req %}
+{% block js-req %}
+    <script src="{% static 'node_modules/@floating-ui/core/dist/floating-ui.core.umd.min.js' %}"
+            defer></script>
+    <script src="{% static 'node_modules/@floating-ui/dom/dist/floating-ui.dom.umd.min.js' %}"
+            defer></script>
+    <script src="{% static 'node_modules/jquery-toast-plugin/dist/jquery.toast.min.js' %}"
+            defer></script>
+    <script src="{% static 'node_modules/moment/min/moment.min.js' %}" defer></script>
+    {% if hotjar_siteid %}
+        <!-- Hotjar -->
+        <script nonce="{{ csp_nonce }}">
+            (function(h,o,t,j,a,r){
+                h.hj=h.hj||function(){(h.hj.q=h.hj.q||[]).push(arguments)};
+                h._hjSettings={hjid:{{ hotjar_siteid }},hjsv:6};
+                a=o.getElementsByTagName('head')[0];
+                r=o.createElement('script');r.async=1;
+                r.src=t+h._hjSettings.hjid+j+h._hjSettings.hjsv;
+                a.appendChild(r);
+            })(window,document,'https://static.hotjar.com/c/hotjar-','.js?sv=');
+        </script>
+    {% endif %}
+    <script nonce="{{ csp_nonce }}">
+    {% get_current_language as LANGUAGE_CODE %}
+    const currentLanguage = "{{ LANGUAGE_CODE }}";
+
+
+    window.addEventListener('DOMContentLoaded', function() {
+        $(function() {
+
+            $('div.info').filter(function() {
+              return $(this).children().length === 0 && $(this).text().trim() === '';
+            }).hide();
+
+            $('.logout-form').hide();
+
+            $('.logout-link').on( "click", function(event) {
+                event.preventDefault();
+                $(this).closest('span, li').siblings('.logout-form').submit();
+                return false;
+            });
+
+        });
+
+        {% block messages_toast %}
+            {% if messages %}
+                {% for message in messages %}
+                    $.toast({
+                        text: '{% filter escapejs %}{{ message }}{% endfilter %}',
+                        showHideTransition: 'slide',
+                        icon: '{{ message.level_tag }}',
+                        position: 'top-center',
+                        textAlign: 'center',
+                        // errors stay until closed, others hide after 5 seconds
+                        hideAfter: {% if message.level_tag == "error" %}false{% else %}5000{% endif %}
+                    });
+                {% endfor %}
+            {% endif %}
+        {% endblock messages_toast %}
+
+        {% if request.GET.hint_slug %}
+            {% activation_hint request.GET.hint_slug as hint_text %}
+            {% if hint_text %}
+            $.toast({
+                text: '{{ hint_text | escapejs }}',
+                showHideTransition: 'slide',
+                icon: 'info',
+                position: 'top-center',
+                textAlign: 'center',
+                hideAfter: 8000   // in milli seconds
+            });
+            {% endif %}
+        {% endif %}
+
+        {% if form.errors %}
+            $.toast({
+                text: '{% filter escapejs %}{% trans "Attention: the form contains errors, please correct them." %}{% endfilter %}',
+                showHideTransition: 'slide',
+                icon: 'error',
+                position: 'top-center',
+                textAlign: 'center',
+                hideAfter: 5000   // in milli seconds
+            });
+
+        {% endif %}
+
+        $('#delete_confirm').click(function(event) {
+            event.preventDefault();
+            $('#id_delete').val('1');
+            $('#main_form').submit();
+        });
+    });
+    </script>
+{% endblock js-req %}

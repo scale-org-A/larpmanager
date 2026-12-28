@@ -1,0 +1,43 @@
+{% extends "utils.html" %}
+{% load show_tags i18n %}
+{% block title %}
+    {{ name }} - {% trans "View" %} - {{ run.search }}
+{% endblock title %}
+{% block info %}
+    {% trans "Preview the rendered sheet of this writing element as players will see it" %}
+{% endblock info %}
+{% block content %}
+    <div class="sheet">
+        <h2 class="c">{{ name }}</h2>
+        {% if nm == "character" %}
+            {% include "elements/sheet/fields.html" with char=sheet_char %}
+            {% include "elements/sheet/teaser.html" with char=sheet_char %}
+            {% include "elements/sheet/texts.html" with char=sheet_char %}
+            {% include "elements/sheet/factions.html" %}
+            {% include "elements/sheet/plots.html" %}
+            {% include "elements/sheet/quests.html" %}
+            {% include "elements/sheet/relationships.html" %}
+        {% elif nm == "plot" %}
+            {% include "elements/sheet/fields.html" with char=element %}
+            {% include "elements/sheet/teaser.html" with char=element %}
+            {% include "elements/sheet/texts.html" with char=element %}
+            {% for pl in sheet_plots %}
+                <h2 class="c">{{ pl.character.name }}</h2>
+                {% if pl.text %}
+                    <div class="plot">{% show_char pl.text run 1 %}</div>
+                    <hr class="clear" />
+                {% endif %}
+            {% endfor %}
+        {% elif nm == "trait" %}
+            {% show_trait el.text run 1 %}
+        {% elif element %}
+            {% include "elements/sheet/fields.html" with char=element %}
+            {% include "elements/sheet/texts.html" with char=element %}
+        {% else %}
+            <h2 class="c">{% trans "Presentation" %}</h2>
+            <div class="plot">{{ el.teaser | safe }}</div>
+            <h2 class="c">{% trans "Text" %}</h2>
+            <div class="plot">{% show_char el.data run 1 %}</div>
+        {% endif %}
+    </div>
+{% endblock content %}

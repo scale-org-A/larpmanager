@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}
+    {% if character %}
+        {{ character }} - {% trans "Edit" %} -
+    {% else %}
+        {% trans "New character" %} -
+    {% endif %}
+    {{ run.search }}
+{% endblock title %}
+{% block content %}
+    <div class="user_resize platform">
+        {% if user_character_text %}
+            {{ user_character_text | safe }}
+            <hr />
+        {% endif %}
+        {% if avatar_form %}
+            <div class="centerized">
+                <h4>{% trans "Character profile" %}</h4>
+                {% url 'character_profile_upload' run.get_slug character.uuid as av_upload %}
+                {% url 'character_profile_rotate' run.get_slug character.uuid 1 as av_rot_l %}
+                {% url 'character_profile_rotate' run.get_slug character.uuid 0 as av_rot_r %}
+                <form action="{{ request.path }}"
+                      enctype="multipart/form-data"
+                      method="post"
+                      id="avatar_form">
+                    {% csrf_token %}
+                    {% include "elements/avatar_upload.html" with avatar_current_src=custom_profile avatar_upload_url=av_upload avatar_rotate_l_url=av_rot_l avatar_rotate_r_url=av_rot_r avatar_confirm_selector="#confirm" %}
+                </form>
+                <div class="helptext char_profile">{% trans "Upload a photo of your character specifically for this event!" %}</div>
+            </div>
+            <hr />
+        {% endif %}
+        {% include "elements/form/main.html" %}
+    </div>
+{% endblock content %}
+{% block js %}
+    {% if auto_save %}
+        {% include "elements/form/user-auto-save.js" %}
+    {% endif %}
+    {% include "elements/form/max_length.js" %}
+    {{ form.unavail|json_script:"unavail" }}
+    <script nonce="{{ csp_nonce }}">
+    var unavail = JSON.parse(document.getElementById('unavail').textContent);
+
+    var hide_unavailable = {{ hide_unavailable | yesno:"true,false" }};
+
+    var diss = '-------';
+    var submitted = {{ submitted | safe }};
+    var mandatory = {{ form.mandatory | safe }};
+
+    {% include "elements/form/mandatory.js" %}
+
+    window.addEventListener('DOMContentLoaded', function() {
+
+        $(function () {
+
+            for (const el of ['id_name']) {
+                if ( $( "#" + el ).length ) mandatory.unshift(el);
+            }
+
+            Object.entries(unavail).forEach(([question, values]) => {
+                values.forEach(value => {
+                    const selectorPrefix = '#id_que_' + question + '_tr ';
+                    if (hide_unavailable) {
+                        $(selectorPrefix + 'option[value="' + value + '"]').remove();
+                        $(selectorPrefix + 'input[type="checkbox"][value="' + value + '"]').closest('label').remove();
+                    } else {
+                        $(selectorPrefix + 'option[value="' + value + '"]').prop("disabled", true);
+                        $(selectorPrefix + 'input[type="checkbox"][value="' + value + '"]')
+                            .prop("disabled", true)
+                            .addClass("unavail");
+                    }
+                });
+            });
+
+            $('select').each(function(index, value) {
+                var nm = $(this).attr('id').replace("id_", "");
+
+                if (nm == 'factions_list') return;
+
+                // skip in only one option
+                if ($(this).find('option').length == 1) return;
+
+                // skip if the value was submitted in a previous POST
+                if ((nm in submitted) && submitted[nm]) return;
+
+                $(this).prepend('<option selected="true" disabled="disabled">' + diss + '</option>');
+            });
+
+            $('#confirm').on('click', function() {
+                if (!check_mandatory()) return false;
+            });
+
+        });
+
+    function check_mandatory() {
+        return check_mandatory_fields(mandatory);
+    }
+
+    });
+
+    </script>
+    {% if dependencies.options or dependencies.questions %}
+        {% include "elements/form/question_toggle.js" %}
+        {% include "elements/form/option_dependencies.js" %}
+    {% endif %}
+{% endblock js %}

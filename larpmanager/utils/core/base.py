@@ -1,0 +1,477 @@
+# LarpManager - https://larpmanager.com
+# Copyright (C) 2025 Scanagatta Mauro
+#
+# This file is part of LarpManager and is dual-licensed:
+#
+# 1. Under the terms of the GNU Affero General Public License (AGPL) version 3,
+#    as published by the Free Software Foundation. You may use, modify, and
+#    distribute this file under those terms.
+#
+# 2. Under a commercial license, allowing use in closed-source or proprietary
+#    environments without the obligations of the AGPL.
+#
+# If you have obtained this file under the AGPL, and you make it available over
+# a network, you must also make the complete source code available under the same license.
+#
+# For more information or to purchase a commercial license, contact:
+# commercial@larpmanager.com
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later OR Proprietary
+from __future__ import annotations
+
+import os
+from typing import Any
+
+from django.conf import settings as conf_settings
+from django.contrib import messages
+from django.core.exceptions import ObjectDoesNotExist
+from django.http import Http404, HttpRequest
+from django.utils.translation import gettext_lazy as _
+
+from larpmanager.accounting.base import get_payment_details
+from larpmanager.cache.config import (
+    get_association_config,
+    get_event_config,
+    is_event_config_set,
+    save_single_config,
+)
+from larpmanager.cache.feature import get_event_features
+from larpmanager.cache.links import cache_event_links
+from larpmanager.cache.run import get_cache_config_run, get_cache_run
+from larpmanager.models.association import Association, AssociationConfig
+from larpmanager.models.event import Run
+from larpmanager.models.member import Member, get_user_membership
+from larpmanager.utils.auth.permission import (
+    get_index_association_permissions,
+    get_index_event_permissions,
+    has_event_permission,
+)
+from larpmanager.utils.core.exceptions import (
+    MainPageError,
+    MembershipError,
+    RedirectError,
+    UnknowRunError,
+    check_event_feature,
+)
+from larpmanager.utils.core.nav import build_main_nav_items
+from larpmanager.utils.larpmanager.versions import LATEST_AVAILABLE_VERSION, get_effective_version
+from larpmanager.utils.registrations.characters import check_signup, registration_find
+from larpmanager.utils.registrations.shared_requests import get_linked_covered_runs
+from larpmanager.utils.registrations.status import registration_status
+from larpmanager.utils.services.demo import add_demo_hint_context
+
+# Demo mode threshold (Associations with fewer than this many registrations are considered demo/trial accounts)
+MAX_DEMO_REGISTRATIONS = 10
+
+# Member config prefix, followed by the association id, set once introduced to its management interface
+FIRST_ROLE_DRIVER_CONFIG_PREFIX = "intro_first_role_seen_"
+
+
+def get_context(request: HttpRequest, *, check_main_site: bool = False) -> dict:
+    """Build context with commonly used elements.
+
+    Constructs a comprehensive context dictionary containing user information,
+    association data, permissions, and configuration settings for template rendering.
+    Handles cases where users are not authenticated or lack proper membership.
+
+    Args:
+        request: HTTP request object containing user and association information.
+                Must have 'association' attribute with association data including 'id'.
+        check_main_site: If this page is supposed to be accessible only on the main site
+
+    Returns:
+        dict: Context dictionary containing:
+            - Association data (id, name, settings, etc.)
+            - User membership information and permissions
+            - Feature flags and configuration
+            - TinyMCE editor settings
+            - Request metadata
+
+    Raises:
+        MembershipError: When user lacks proper association membership or
+                        when accessing home page without valid association.
+
+    """
+    # Initialize result dictionary with association ID
+    context = {"association_id": request.association["id"]}
+
+    # Copy all association data to context
+    for association_key in request.association:
+        context[association_key] = request.association[association_key]
+
+    # Add member data
+    context["member"] = None
+    context["membership"] = None
+    if hasattr(request, "user") and hasattr(request.user, "member"):
+        context["member"] = request.user.member
+
+    _check_main_site_access(request, context, check_main_site=check_main_site)
+    if context["association_id"] == 0:
+        return context
+
+    # Add cached event links to context
+    cache_event_links(request, context)
+
+    # Set data on the member, if authenticated
+    get_context_member(request, context)
+
+    # Set default names for token/credit system if feature enabled
+    for feature, default_name in [("tokens", _("Tokens")), ("credits", _("Credits"))]:
+        name_key = f"{feature}_name"
+        if feature in context["features"] and not context.get(name_key):
+            context[name_key] = default_name
+
+    # Add TinyMCE editor configuration
+    context["TINYMCE_DEFAULT_CONFIG"] = conf_settings.TINYMCE_DEFAULT_CONFIG
+    context["TINYMCE_JS_URL"] = conf_settings.TINYMCE_JS_URL
+    context["TINYMCE_DISABLED"] = getattr(conf_settings, "TINYMCE_DISABLED", False)
+
+    # Add current request function name for debugging/analytics
+    if request and request.resolver_match:
+        context["request_func_name"] = request.resolver_match.func.__name__
+
+    # Contextual hint for demo instances, bound to the current view
+    if context.get("demo") and context.get("request_func_name"):
+        add_demo_hint_context(request, context)
+
+    # Set sidebar state from user session
+    context["is_sidebar_open"] = request.session.get("is_sidebar_open", True)
+
+    return context
+
+
+def get_optional_context(request: HttpRequest) -> dict:
+    """Return the base context, or an empty one on the main site where it is not available."""
+    try:
+        return get_context(request)
+    except MembershipError:
+        return {}
+
+
+def _check_main_site_access(request: HttpRequest, context: dict, *, check_main_site: bool) -> None:
+    """Raise if the page is requested on the wrong site (main site vs association site)."""
+    if context["association_id"] != 0:
+        if check_main_site:
+            raise MainPageError(request)
+        return
+
+    if check_main_site:
+        return
+    if context["member"]:
+        user_associations = [membership.association for membership in context["member"].memberships.all()]
+        raise MembershipError(user_associations)
+    raise MembershipError
+
+
+def add_intro_driver(request: HttpRequest, context: dict) -> None:
+    """Pick the dashboard tour: the pending association one, or a replay on request.
+
+    The pending tour is kept until the browser reports having shown it, see `mark_intro_driver_seen`.
+    Pending tours are skipped under pytest, where they would overlay the pages driven by the browser tests.
+    """
+    if not context["member"] or not context["association_id"]:
+        return
+    pending_allowed = not os.getenv("PYTEST_CURRENT_TEST")
+    intro_value = pending_allowed and get_association_config(context["association_id"], "intro_driver")
+    if intro_value:
+        context["intro_driver"] = intro_value
+    elif request.GET.get("tour"):
+        context["intro_driver"] = "overview"
+
+
+def add_first_role_driver(context: dict) -> None:
+    """Show the management tour on the dashboard to members not yet introduced to the association.
+
+    Any other tour takes precedence, and counts as the member's introduction once shown.
+    Skipped under pytest, where the tour would overlay the pages driven by the browser tests.
+    """
+    if os.getenv("PYTEST_CURRENT_TEST") or context.get("intro_driver"):
+        return
+
+    config_name = f"{FIRST_ROLE_DRIVER_CONFIG_PREFIX}{context['association_id']}"
+    if not context.get("role_names") or context["member"].get_config(config_name):
+        return
+    context["intro_driver"] = "first_role"
+
+
+def mark_intro_driver_seen(member: Member, association_id: int, tour: str) -> None:
+    """Record that a tour was shown: the member is introduced, and the tour is no longer pending."""
+    # Match the value, so that a different tour set in the meantime stays pending
+    AssociationConfig.objects.filter(association_id=association_id, name="intro_driver", value=tour).delete()
+    save_single_config(member, f"{FIRST_ROLE_DRIVER_CONFIG_PREFIX}{association_id}", value=True)
+
+
+def get_context_member(request: HttpRequest, context: dict) -> None:
+    """Set context dict on the member, if user authenticated."""
+    if not context["member"]:
+        context["effective_version"] = context.get("assoc_version", LATEST_AVAILABLE_VERSION)
+        return
+
+    # Get membership info
+    context["membership"] = get_user_membership(context["member"], context["association_id"])
+
+    context["effective_version"] = get_effective_version(
+        context["member"], context.get("assoc_version", LATEST_AVAILABLE_VERSION)
+    )
+
+    # Get association permissions for the user
+    get_index_association_permissions(request, context, context["association_id"], enforce_check=False)
+    context["latest_available_version"] = LATEST_AVAILABLE_VERSION
+
+    context["is_staff"] = request.user.is_staff
+
+
+def is_shuttle(request: HttpRequest) -> bool:
+    """Check if the requesting user is a shuttle operator for the association."""
+    # Check if user has an associated member profile
+    if not hasattr(request.user, "member"):
+        return False
+
+    # Verify user is in association's shuttle operators list
+    return request.user.member.id in request.association.get("shuttle", {})
+
+
+def update_payment_details(context: dict) -> None:
+    """Update context with payment details for the association."""
+    payment_details = fetch_payment_details(context["association_id"])
+    context.update(payment_details)
+
+
+def fetch_payment_details(association_id: int) -> dict:
+    """Retrieve payment configuration details for an association."""
+    # Fetch association with only required fields for efficiency
+    association = Association.objects.only("slug", "key").get(pk=association_id)
+    return get_payment_details(association)
+
+
+def get_event(request: HttpRequest, event_slug: str, run_number: Any = None) -> Any:
+    """Get event context from slug and number.
+
+    Args:
+        request: Django HTTP request object or None
+        event_slug (str): Event slug identifier
+        run_number (int, optional): Run number to append to slug
+
+    Returns:
+        dict: Event context with run, event, and features
+
+    Raises:
+        Http404: If event doesn't exist or belongs to wrong association
+
+    """
+    context = get_context(request) if request else {}
+
+    try:
+        if run_number:
+            event_slug += f"-{run_number}"
+
+        get_run(context, event_slug)
+
+        if "association_id" in context:
+            if context["event"].association_id != context["association_id"]:
+                msg = "wrong association"
+                raise Http404(msg)
+        else:
+            context["association_id"] = context["event"].association_id
+
+        context["features"] = get_event_features(context["event"].id)
+
+        # paste as text tinymce
+        if "paste_text" in context["features"]:
+            conf_settings.TINYMCE_DEFAULT_CONFIG["paste_as_text"] = True
+
+        context["show_available_chars"] = _("Show available characters")
+
+    except ObjectDoesNotExist as error:
+        msg = "Event does not exist"
+        raise Http404(msg) from error
+    else:
+        return context
+
+
+def get_event_context(
+    request: Any,
+    event_slug: str,
+    feature_slug: str | None = None,
+    *,
+    signup: bool = False,
+    include_status: bool = False,
+    include_linked_request: bool = False,
+    check_visibility: bool = True,
+) -> dict:
+    """Get comprehensive event run context with permissions and features.
+
+    Retrieves event context and enhances it with user permissions, feature access,
+    and registration status based on the provided parameters.
+
+    Args:
+        request: Django HTTP request object containing user and session data
+        event_slug: Event slug identifier for the target event
+        signup: Whether to check and validate signup eligibility for the user
+        feature_slug: Optional feature slug to verify user access permissions
+        include_status: Whether to include detailed registration status information
+        include_linked_request: Whether the status shows a pending signup request held by a linked run
+        check_visibility: Whether to enforce visibility restrictions
+
+    Returns:
+        Complete event context dictionary containing:
+            - Event and run objects
+            - User permissions and roles
+            - Feature access flags
+            - Registration status (if requested)
+            - Association configuration
+            - Staff permissions and sidebar state
+
+    Raises:
+        Http404: If event is not found or user lacks required permissions
+        PermissionDenied: If user cannot access requested features
+
+    """
+    # Get base event context with run information
+    context = get_event(request, event_slug)
+
+    # Find user's registration and store in context
+    registration = registration_find(context["run"], context["member"])
+    context["registration"] = registration
+
+    # Check if the user is staff
+    is_staff = has_event_permission(request, context, event_slug)
+
+    # Configure staff permissions for character management access
+    if has_event_permission(request, context, event_slug, "orga_characters"):
+        context["staff"] = "1"
+        context["skip"] = "1"
+
+    # Validate the signup if requested
+    if signup:
+        check_signup(context)
+
+    # Verify feature access permissions for specific functionality
+    if feature_slug:
+        check_event_feature(request, context, feature_slug)
+
+    # Add registration status details to context
+    if include_status:
+        _set_run_status(context, include_linked_request=include_linked_request)
+
+    # Configure user permissions for authorized users
+    if is_staff:
+        get_index_event_permissions(request, context, event_slug)
+
+    # Set association slug from request or event object
+    if hasattr(request, "association"):
+        context["association_slug"] = request.association["slug"]
+    else:
+        context["association_slug"] = context["event"].association.slug
+
+    # Finalize run context preparation and return complete context
+    prepare_run(context)
+
+    # Check character visibility restrictions if requested (skip for users with event permissions)
+    if check_visibility and not is_staff:
+        event_view = "register"
+        event_kwargs = {"event_slug": context["run"].get_slug()}
+        # Check if gallery is hidden for non-authenticated users
+        hide_gallery_for_non_login = get_event_config(context["event"].id, "gallery_hide_login", context=context)
+        if hide_gallery_for_non_login and not request.user.is_authenticated:
+            messages.warning(request, _("You must be logged in to view this page"))
+            raise RedirectError(event_view, kwargs=event_kwargs)
+
+        # Check if gallery is hidden for non-registered users
+        hide_gallery_for_non_signup = get_event_config(context["event"].id, "gallery_hide_signup", context=context)
+        if hide_gallery_for_non_signup and not registration:
+            messages.warning(request, _("You must be registered to view this page"))
+            raise RedirectError(event_view, kwargs=event_kwargs)
+
+    return context
+
+
+def _set_run_status(context: dict, *, include_linked_request: bool) -> None:
+    """Add the registration status of the run, showing a pending signup request held by a linked run if asked."""
+    if include_linked_request and not context["registration"]:
+        context["request_covered_runs"] = get_linked_covered_runs(context["event"], context["member"], context=context)
+    context["run_status"] = registration_status(context, context["run"], context["member"])
+
+
+def prepare_run(context: Any) -> None:
+    """Prepare run context with visibility and field configurations.
+
+    Args:
+        context (dict): Event context to update
+
+    Side effects:
+        Updates context with run configuration, visibility settings, and writing fields
+
+    """
+    run_configuration = get_cache_config_run(context["run"])
+
+    configs = ["has_visible_factions", "writing_field_visibility"]
+    event_id = context["event"].id
+    for context_key in configs:
+        context[context_key] = get_event_config(event_id, context_key, context=context)
+
+    # Override page theme if defined at the event level
+    if is_event_config_set(event_id, "theme", context=context):
+        context["page_theme"] = get_event_config(event_id, "theme", context=context)
+
+    if "staff" in context or not context.get("writing_field_visibility"):
+        context["show_all"] = "1"
+
+        for writing_element in ["character", "faction", "guild", "quest", "trait"]:
+            visibility_config_name = f"show_{writing_element}"
+            if visibility_config_name not in run_configuration:
+                run_configuration[visibility_config_name] = {}
+            run_configuration[visibility_config_name].update({"name": 1, "teaser": 1, "text": 1})
+
+        for additional_feature in ["plot", "relationships", "speedlarp", "prologue", "workshop", "print_pdf"]:
+            additional_config_name = "show_addit"
+            if additional_config_name not in run_configuration:
+                run_configuration[additional_config_name] = {}
+            required_features = [additional_feature]
+            if additional_feature == "relationships":
+                required_features.append("player_relationships")
+            if any(feature in context["features"] for feature in required_features):
+                run_configuration[additional_config_name][additional_feature] = True
+
+    context.update(run_configuration)
+    context["main_nav_items"] = build_main_nav_items(context)
+
+
+def get_run(context: Any, event_slug: Any) -> None:
+    """Load run and event data from cache and database.
+
+    Args:
+        context (dict): Context dictionary to update
+        event_slug (str): Event slug identifier
+
+    Side effects:
+        Updates context with run and event objects
+
+    Raises:
+        UnknowRunError: If run cannot be found
+
+    """
+    try:
+        run_uuid = get_cache_run(context["association_id"], event_slug)
+        que = Run.objects.select_related("event")
+        fields = [
+            "balance",
+            "event__tagline",
+            "event__where",
+            "event__authors",
+            "event__description",
+            "event__genre",
+            "event__carousel_img",
+            "event__carousel_text",
+            "event__features",
+            "event__background",
+            "event__font",
+            "event__pri_rgb",
+            "event__sec_rgb",
+            "event__ter_rgb",
+        ]
+        que = que.defer(*fields)
+        context["run"] = que.get(uuid=run_uuid)
+        context["event"] = context["run"].event
+    except Exception as err:
+        raise UnknowRunError from err

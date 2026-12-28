@@ -1,0 +1,1117 @@
+- model: larpmanager.eventpermission
+  fields:
+    name: Event
+    descr: 'Manage the event settings: name, description, dates, status'
+    slug: orga_event
+    number: 11
+    config: gallery
+    active_if: null
+    hidden: false
+    icon: calendar-days
+    feature: orga_event
+    module: event
+- model: larpmanager.eventpermission
+  fields:
+    name: Roles
+    descr: Assign crew roles and grant specific access to event functions
+    slug: orga_roles
+    number: 31
+    config: null
+    active_if: null
+    hidden: false
+    icon: users-gear
+    feature: orga_roles
+    module: event
+- model: larpmanager.eventpermission
+  fields:
+    name: Configuration
+    descr: Manage the configuration of the activated features
+    slug: orga_config
+    number: 41
+    config: null
+    active_if: null
+    hidden: false
+    icon: gears
+    feature: orga_config
+    module: event
+- model: larpmanager.eventpermission
+  fields:
+    name: Features
+    descr: Activate features for the event
+    slug: orga_features
+    number: 51
+    config: null
+    active_if: null
+    hidden: false
+    icon: puzzle-piece
+    feature: orga_features
+    module: event
+- model: larpmanager.eventpermission
+  fields:
+    name: Promotion
+    descr: Manage event metadata for external promotion
+    slug: orga_publication
+    number: 45
+    config: null
+    active_if: null
+    hidden: false
+    icon: globe
+    feature: publisher
+    module: event
+- model: larpmanager.eventpermission
+  fields:
+    name: Appearance
+    descr: 'Set visual aspect: colors, background, cover image'
+    slug: orga_appearance
+    number: 11
+    config: visualisation
+    active_if: null
+    hidden: false
+    icon: palette
+    feature: orga_appearance
+    module: appearance
+- model: larpmanager.eventpermission
+  fields:
+    name: Copy
+    descr: Copy elements from another event
+    slug: orga_copy
+    number: 11
+    config: null
+    active_if: null
+    hidden: false
+    icon: copy
+    feature: copy
+    module: miscellany
+- model: larpmanager.eventpermission
+  fields:
+    name: Casting
+    descr: Assign the characters following the participants' preferences
+    slug: orga_casting
+    number: 11
+    config: casting
+    active_if: null
+    hidden: false
+    icon: user-check
+    feature: casting
+    module: casting
+- model: larpmanager.eventpermission
+  fields:
+    name: Accounting
+    descr: Manage event accounting
+    slug: orga_accounting
+    number: 11
+    config: null
+    active_if: null
+    hidden: false
+    icon: calculator
+    feature: orga_accounting
+    module: accounting
+- model: larpmanager.eventpermission
+  fields:
+    name: Payments
+    descr: Manage payments performed by participants to cover the registration fee
+    slug: orga_payments
+    number: 21
+    config: payment
+    active_if: null
+    hidden: false
+    icon: credit-card
+    feature: payment
+    module: accounting
+- model: larpmanager.eventpermission
+  fields:
+    name: Expenses
+    descr: Manage expense submissions from crew and authorize them
+    slug: orga_expenses
+    number: 31
+    config: null
+    active_if: null
+    hidden: false
+    icon: receipt
+    feature: expense
+    module: accounting
+- model: larpmanager.eventpermission
+  fields:
+    name: Tokens
+    descr: Manages tokens used by participants to cover the registration fee
+    slug: orga_tokens
+    number: 41
+    config: tokens
+    active_if: null
+    hidden: false
+    icon: circle-dollar-to-slot
+    feature: tokens
+    module: accounting
+- model: larpmanager.eventpermission
+  fields:
+    name: Credits
+    descr: Manages credits used by participants to cover the registration fee
+    slug: orga_credits
+    number: 51
+    config: credits
+    active_if: null
+    hidden: false
+    icon: piggy-bank
+    feature: credits
+    module: accounting
+- model: larpmanager.eventpermission
+  fields:
+    name: Inflows
+    descr: Manages event revenues
+    slug: orga_inflows
+    number: 61
+    config: null
+    active_if: null
+    hidden: false
+    icon: arrow-trend-up
+    feature: inflow
+    module: accounting
+- model: larpmanager.eventpermission
+  fields:
+    name: Outflows
+    descr: Manages event's expenses
+    slug: orga_outflows
+    number: 71
+    config: null
+    active_if: null
+    hidden: false
+    icon: arrow-trend-down
+    feature: outflow
+    module: accounting
+- model: larpmanager.eventpermission
+  fields:
+    name: Safety
+    descr: Review participants' safety-related information
+    slug: orga_safety
+    number: 11
+    config: null
+    active_if: null
+    hidden: false
+    icon: user-shield
+    feature: safety
+    module: users
+- model: larpmanager.eventpermission
+  fields:
+    name: Diet
+    descr: Review participants' dietary restrictions and allergies.
+    slug: orga_diet
+    number: 21
+    config: null
+    active_if: null
+    hidden: false
+    icon: utensils
+    feature: diet
+    module: users
+- model: larpmanager.eventpermission
+  fields:
+    name: Users
+    descr: Review participants' personal data
+    slug: orga_sensitive
+    number: 3
+    config: null
+    active_if: null
+    hidden: false
+    icon: id-card
+    feature: orga_sensitive
+    module: users
+- model: larpmanager.eventpermission
+  fields:
+    name: Questions
+    descr: Manage questions asked by the participants
+    slug: orga_questions
+    number: 41
+    config: null
+    active_if: null
+    hidden: false
+    icon: circle-question
+    feature: help
+    module: communications
+- model: larpmanager.eventpermission
+  fields:
+    name: Spam
+    descr: Displays full lists of usual participants not already signed up
+    slug: orga_spam
+    number: 51
+    config: null
+    active_if: null
+    hidden: false
+    icon: envelope-open-text
+    feature: newsletter
+    module: communications
+- model: larpmanager.eventpermission
+  fields:
+    name: Preaching
+    descr: Displays lists of participants to persuade to sign up
+    slug: orga_persuade
+    number: 61
+    config: null
+    active_if: null
+    hidden: false
+    icon: bullhorn
+    feature: newsletter
+    module: communications
+- model: larpmanager.eventpermission
+  fields:
+    name: Characters
+    descr: Manage the event characters
+    slug: orga_characters
+    number: 11
+    config: writing
+    active_if: null
+    hidden: false
+    icon: theater-masks
+    feature: character
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Plots
+    descr: Manage the event plots
+    slug: orga_plots
+    number: 41
+    config: null
+    active_if: null
+    hidden: false
+    icon: clapperboard
+    feature: plot
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Factions
+    descr: Manage the event factions
+    slug: orga_factions
+    number: 51
+    config: null
+    active_if: null
+    hidden: false
+    icon: flag
+    feature: faction
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Quest type
+    descr: Manage the types of event quest
+    slug: orga_quest_types
+    number: 51
+    config: null
+    active_if: null
+    hidden: false
+    icon: map
+    feature: questbuilder
+    module: quests
+- model: larpmanager.eventpermission
+  fields:
+    name: Quest
+    descr: Manage the event quests
+    slug: orga_quests
+    number: 31
+    config: null
+    active_if: null
+    hidden: false
+    icon: dragon
+    feature: questbuilder
+    module: quests
+- model: larpmanager.eventpermission
+  fields:
+    name: Traits
+    descr: Manage the traits available in the event quests
+    slug: orga_traits
+    number: 41
+    config: null
+    active_if: null
+    hidden: false
+    icon: list
+    feature: questbuilder
+    module: quests
+- model: larpmanager.eventpermission
+  fields:
+    name: Prologue types
+    descr: Manage the types of event prologue
+    slug: orga_prologue_types
+    number: 61
+    config: null
+    active_if: null
+    hidden: false
+    icon: book
+    feature: prologue
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Prologues
+    descr: Manage the event prologues
+    slug: orga_prologues
+    number: 71
+    config: null
+    active_if: null
+    hidden: false
+    icon: book-open
+    feature: prologue
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Speed larp
+    descr: Manage the event speed-larps
+    slug: orga_speedlarps
+    number: 21
+    config: null
+    active_if: null
+    hidden: false
+    icon: bolt
+    feature: speedlarp
+    module: miscellany
+- model: larpmanager.eventpermission
+  fields:
+    name: Check
+    descr: Perform check on the consistency of character sheets
+    slug: orga_check
+    number: 81
+    config: null
+    active_if: writing_check
+    hidden: false
+    icon: circle-check
+    feature: character
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Progress
+    descr: Manage the progress steps for the writing elements
+    slug: orga_progress_steps
+    number: 91
+    config: null
+    active_if: null
+    hidden: false
+    icon: tasks
+    feature: progress
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Relationship tags
+    descr: Manage the tags that can be applied to character relationships
+    slug: orga_relationship_tags
+    number: 92
+    config: null
+    active_if: writing_relationship_tags
+    hidden: false
+    icon: tags
+    feature: relationships
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Registrations
+    descr: Manage participant registrations
+    slug: orga_registrations
+    number: 11
+    config: registrations
+    active_if: null
+    hidden: false
+    icon: clipboard-list
+    feature: orga_registrations
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Requests
+    descr: Approve or reject pending signup requests
+    slug: orga_registration_requests
+    number: 12
+    config: null
+    active_if: registration_approval_process
+    hidden: false
+    icon: user-clock
+    feature: orga_registrations
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Tickets
+    descr: Manage the registration tickets
+    slug: orga_registration_tickets
+    number: 21
+    config: tickets
+    active_if: null
+    hidden: false
+    icon: ticket
+    feature: orga_registration_tickets
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Check-in
+    descr: Scan participant QR codes on-site to mark them present
+    slug: orga_checkin
+    number: 131
+    config: null
+    active_if: null
+    hidden: false
+    icon: qrcode
+    feature: checkin
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Sections
+    descr: Manage the sections of each form
+    slug: orga_registration_sections
+    number: 31
+    config: null
+    active_if: null
+    hidden: false
+    icon: layer-group
+    feature: reg_que_sections
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Form
+    descr: Manage the registration questions and options
+    slug: orga_registration_form
+    number: 41
+    config: registrations
+    active_if: null
+    hidden: false
+    icon: file-lines
+    feature: orga_registration_form
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Matchmaker answers
+    descr: Review participant answers to the matchmaker questions
+    slug: orga_matchmaker_answers
+    number: 10
+    config: null
+    active_if: null
+    hidden: false
+    icon: users
+    feature: matchmaker
+    module: matchmaker
+- model: larpmanager.eventpermission
+  fields:
+    name: Debrief answers
+    descr: Review participant answers to the debrief questions
+    slug: orga_debrief_answers
+    number: 110
+    config: null
+    active_if: null
+    hidden: false
+    icon: comment-dots
+    feature: debrief
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Surcharges
+    descr: Manage the registration surcharges
+    slug: orga_registration_surcharges
+    number: 65
+    config: null
+    active_if: null
+    hidden: false
+    icon: circle-plus
+    feature: reg_surcharges
+    module: accounting
+- model: larpmanager.eventpermission
+  fields:
+    name: Dynamic rates
+    descr: Manage dynamic installment payments for registrations
+    slug: orga_registration_quotas
+    number: 71
+    config: null
+    active_if: null
+    hidden: false
+    icon: chart-bar
+    feature: reg_quotas
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Fixed instalments
+    descr: Manages fixed installment payments for registrations
+    slug: orga_registration_installments
+    number: 81
+    config: null
+    active_if: null
+    hidden: false
+    icon: calendar-check
+    feature: reg_installments
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Discounts
+    descr: Manage registrations discounts available to participants
+    slug: orga_discounts
+    number: 91
+    config: null
+    active_if: null
+    hidden: false
+    icon: tag
+    feature: discount
+    module: accounting
+- model: larpmanager.eventpermission
+  fields:
+    name: Pre-Registrations
+    descr: Manage the pre-registrations received
+    slug: orga_pre_registrations
+    number: 101
+    config: pre_reg
+    active_if: null
+    hidden: false
+    icon: user-clock
+    feature: pre_register
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Cancellations
+    descr: Manages registration cancellations
+    slug: orga_cancellations
+    number: 111
+    config: null
+    active_if: null
+    hidden: false
+    icon: circle-xmark
+    feature: orga_cancellations
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Newsletter
+    descr: Displays a list of signed-up email addresses for newsletters
+    slug: orga_newsletter
+    number: 71
+    config: null
+    active_if: null
+    hidden: false
+    icon: envelope
+    feature: newsletter
+    module: communications
+- model: larpmanager.eventpermission
+  fields:
+    name: Assignments
+    descr: Manages and assigns tasks to characters
+    slug: orga_assignments
+    number: 51
+    config: null
+    active_if: null
+    hidden: false
+    icon: list-check
+    feature: questbuilder
+    module: casting
+- model: larpmanager.eventpermission
+  fields:
+    name: Upload Expenses
+    descr: Manage your event expenses and upload receipts
+    slug: orga_expenses_my
+    number: 95
+    config: null
+    active_if: null
+    hidden: false
+    icon: upload
+    feature: expense
+    module: accounting
+- model: larpmanager.eventpermission
+  fields:
+    name: Deadlines
+    descr: Displays participants overdue for payment or other deadlines
+    slug: orga_deadlines
+    number: 35
+    config: null
+    active_if: null
+    hidden: false
+    icon: hourglass-half
+    feature: deadlines
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: PDF
+    descr: Set the options for automatically generating character-sheet PDFs
+    slug: orga_characters_pdf
+    number: 111
+    config: null
+    active_if: null
+    hidden: false
+    icon: file-pdf
+    feature: print_pdf
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Handout Models
+    descr: Manage the models for event handouts
+    slug: orga_handout_templates
+    number: 121
+    config: null
+    active_if: null
+    hidden: false
+    icon: file-lines
+    feature: handout
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Handouts
+    descr: Manage the event handouts
+    slug: orga_handouts
+    number: 131
+    config: null
+    active_if: null
+    hidden: false
+    icon: hand-holding
+    feature: handout
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Ability type
+    descr: Manage the types of character abilities
+    slug: orga_exp_ability_types
+    number: 81
+    config: experience
+    active_if: null
+    hidden: false
+    icon: sitemap
+    feature: experience
+    module: experience
+- model: larpmanager.eventpermission
+  fields:
+    name: Abilities
+    descr: Manage the character abilities purchasable with experience points
+    slug: orga_exp_abilities
+    number: 51
+    config: experience
+    active_if: null
+    hidden: false
+    icon: star
+    feature: experience
+    module: experience
+- model: larpmanager.eventpermission
+  fields:
+    name: Awards
+    descr: Manage experience awarded to characters
+    slug: orga_exp_deliveries
+    number: 61
+    config: experience
+    active_if: null
+    hidden: false
+    icon: award
+    feature: experience
+    module: experience
+- model: larpmanager.eventpermission
+  fields:
+    name: Ability Templates
+    descr: Manage templates for experience abilities
+    slug: orga_exp_ability_templates
+    number: 52
+    config: experience
+    active_if: exp_templates
+    hidden: false
+    icon: clone
+    feature: exp_templates
+    module: experience
+- model: larpmanager.eventpermission
+  fields:
+    name: Rules
+    descr: Manage experience rules
+    slug: orga_exp_rules
+    number: 85
+    config: experience
+    active_if: exp_rules
+    hidden: false
+    icon: scale-balanced
+    feature: exp_rules
+    module: experience
+- model: larpmanager.eventpermission
+  fields:
+    name: Modifiers
+    descr: Manage experience modifiers
+    slug: orga_exp_modifiers
+    number: 91
+    config: experience
+    active_if: exp_modifiers
+    hidden: false
+    icon: sliders
+    feature: exp_modifiers
+    module: experience
+- model: larpmanager.eventpermission
+  fields:
+    name: Criteria
+    descr: Manage experience criteria
+    slug: orga_exp_criterions
+    number: 95
+    config: experience
+    active_if: exp_criterions
+    hidden: false
+    icon: filter
+    feature: experience
+    module: experience
+- model: larpmanager.eventpermission
+  fields:
+    name: Systems
+    descr: Manage experience systems
+    slug: orga_exp_systems
+    number: 101
+    config: experience
+    active_if: exp_systems
+    hidden: false
+    icon: layer-group
+    feature: exp_systems
+    module: experience
+- model: larpmanager.eventpermission
+  fields:
+    name: Historical
+    descr: Display full history of participant preferences on characters
+    slug: orga_casting_history
+    number: 61
+    config: casting
+    active_if: null
+    hidden: false
+    icon: clock-rotate-left
+    feature: casting
+    module: casting
+- model: larpmanager.eventpermission
+  fields:
+    name: Statistics
+    descr: Displays statistics on participant preferences on characters
+    slug: orga_casting_preferences
+    number: 71
+    config: casting
+    active_if: null
+    hidden: false
+    icon: chart-bar
+    feature: casting
+    module: casting
+- model: larpmanager.eventpermission
+  fields:
+    name: Utility
+    descr: Upload and host files directly
+    slug: orga_utils
+    number: 31
+    config: null
+    active_if: null
+    hidden: false
+    icon: toolbox
+    feature: utils
+    module: miscellany
+- model: larpmanager.eventpermission
+  fields:
+    name: Problems
+    descr: Manage issues during the event
+    slug: orga_problems
+    number: 41
+    config: null
+    active_if: null
+    hidden: false
+    icon: triangle-exclamation
+    feature: problems
+    module: miscellany
+- model: larpmanager.eventpermission
+  fields:
+    name: Lottery
+    descr: Randomly select lottery tickets to upgrade
+    slug: orga_lottery
+    number: 121
+    config: lottery
+    active_if: null
+    hidden: false
+    icon: dice
+    feature: lottery
+    module: registration
+- model: larpmanager.eventpermission
+  fields:
+    name: Workshops
+    descr: Manage quiz-style workshops
+    slug: orga_workshops
+    number: 51
+    config: null
+    active_if: null
+    hidden: false
+    icon: chalkboard
+    feature: workshop
+    module: miscellany
+- model: larpmanager.eventpermission
+  fields:
+    name: Modules
+    descr: Manage modules for workshops
+    slug: orga_workshop_modules
+    number: 61
+    config: null
+    active_if: null
+    hidden: false
+    icon: cubes
+    feature: workshop
+    module: miscellany
+- model: larpmanager.eventpermission
+  fields:
+    name: Questions
+    descr: Manage questions for workshops
+    slug: orga_workshop_questions
+    number: 71
+    config: null
+    active_if: null
+    hidden: false
+    icon: circle-question
+    feature: workshop
+    module: miscellany
+- model: larpmanager.eventpermission
+  fields:
+    name: Answers
+    descr: Manage answers for workshop questions
+    slug: orga_workshop_options
+    number: 81
+    config: null
+    active_if: null
+    hidden: false
+    icon: circle-check
+    feature: workshop
+    module: miscellany
+- model: larpmanager.eventpermission
+  fields:
+    name: Texts
+    descr: Customize specific texts on the event interface
+    slug: orga_texts
+    number: 20
+    config: null
+    active_if: null
+    hidden: false
+    icon: font
+    feature: orga_texts
+    module: appearance
+- model: larpmanager.eventpermission
+  fields:
+    name: Navigation
+    descr: Customize buttons in the event navigation bar
+    slug: orga_buttons
+    number: 30
+    config: null
+    active_if: null
+    hidden: false
+    icon: bars
+    feature: orga_buttons
+    module: appearance
+- model: larpmanager.eventpermission
+  fields:
+    name: E-mail
+    descr: Send e-mail
+    slug: orga_send_mail
+    number: 31
+    config: email
+    active_if: null
+    hidden: false
+    icon: paper-plane
+    feature: orga_send_mail
+    module: communications
+- model: larpmanager.eventpermission
+  fields:
+    name: Sheet
+    descr: Manage fields for character sheet and writing elements
+    slug: orga_character_form
+    number: 12
+    config: char_form
+    active_if: null
+    hidden: false
+    icon: scroll
+    feature: character
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Archive
+    descr: Display sent e-mails
+    slug: orga_archive_email
+    number: 100
+    config: email
+    active_if: null
+    hidden: false
+    icon: box-archive
+    feature: orga_archive_email
+    module: communications
+- model: larpmanager.eventpermission
+  fields:
+    name: Quick Setup
+    descr: quick
+    slug: orga_quick
+    number: 9999
+    config: null
+    active_if: null
+    hidden: true
+    icon: rocket
+    feature: quick_setup
+    module: event
+- model: larpmanager.eventpermission
+  fields:
+    name: Reading
+    descr: Read the writing elements
+    slug: orga_reading
+    number: 999
+    config: writing
+    active_if: writing_reading
+    hidden: false
+    icon: glasses
+    feature: character
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Area
+    descr: Manage event areas
+    slug: orga_warehouse_area
+    number: 11
+    config: warehouse
+    active_if: null
+    hidden: false
+    icon: warehouse
+    feature: warehouse
+    module: warehouse
+- model: larpmanager.eventpermission
+  fields:
+    name: Items
+    descr: Assign warehouse items to one or more areas of the event, item by item
+    slug: orga_warehouse_items
+    number: 5
+    config: warehouse
+    active_if: null
+    hidden: false
+    icon: boxes-stacked
+    feature: warehouse
+    module: warehouse
+- model: larpmanager.eventpermission
+  fields:
+    name: Checks
+    descr: Perform checks on warehouse assignments
+    slug: orga_warehouse_checks
+    number: 41
+    config: warehouse
+    active_if: null
+    hidden: false
+    icon: clipboard-check
+    feature: warehouse
+    module: warehouse
+- model: larpmanager.eventpermission
+  fields:
+    name: Manifest
+    descr: Manage loading and deployment status of warehouse items
+    slug: orga_warehouse_manifest
+    number: 31
+    config: warehouse
+    active_if: null
+    hidden: false
+    icon: list-ul
+    feature: warehouse
+    module: warehouse
+- model: larpmanager.eventpermission
+  fields:
+    name: Content
+    descr: Upload and manage secure video/audio content with one-time access tokens
+    slug: orga_onetimes
+    number: 11
+    config: null
+    active_if: null
+    hidden: false
+    icon: video
+    feature: onetime_content
+    module: onetime
+- model: larpmanager.eventpermission
+  fields:
+    name: Tokens
+    descr: Manage one-time access tokens for secure video/audio content
+    slug: orga_onetimes_tokens
+    number: 21
+    config: null
+    active_if: null
+    hidden: false
+    icon: key
+    feature: onetime_content
+    module: onetime
+- model: larpmanager.eventpermission
+  fields:
+    name: Character Inventory
+    descr: Manage character inventories and their items
+    slug: orga_ci_inventory
+    number: 51
+    config: null
+    active_if: null
+    hidden: false
+    icon: box
+    feature: inventory
+    module: inventory
+- model: larpmanager.eventpermission
+  fields:
+    name: Pool Types
+    descr: Manage character inventory pool types
+    slug: orga_ci_pool_types
+    number: 53
+    config: null
+    active_if: null
+    hidden: false
+    icon: layer-group
+    feature: inventory
+    module: inventory
+- model: larpmanager.eventpermission
+  fields:
+    name: Inventory Types
+    descr: Manage character inventory types and their pool restrictions
+    slug: orga_ci_inventory_types
+    number: 55
+    config: null
+    active_if: null
+    hidden: false
+    icon: layer-group
+    feature: inventory
+    module: inventory
+- model: larpmanager.eventpermission
+  fields:
+    name: Pool Labels
+    descr: Manage pool labels for grouping pools in character inventories
+    slug: orga_ci_pool_labels
+    number: 57
+    config: null
+    active_if: null
+    hidden: false
+    icon: tags
+    feature: inventory
+    module: inventory
+- model: larpmanager.eventpermission
+  fields:
+    name: Activity Log
+    descr: View detailed activity log of all changes made for this specific event
+    slug: orga_log
+    number: 1
+    config: null
+    active_if: null
+    hidden: false
+    icon: clock-rotate-left
+    feature: logs
+    module: miscellany
+- model: larpmanager.eventpermission
+  fields:
+    name: Milestones
+    descr: Track and manage event milestones with status, deadline, and staff assignment
+    slug: orga_milestones
+    number: 25
+    config: null
+    active_if: null
+    hidden: false
+    icon: flag
+    feature: milestones
+    module: miscellany
+- model: larpmanager.eventpermission
+  fields:
+    name: Guilds
+    descr: Manage the event guilds
+    slug: orga_guilds
+    number: 52
+    config: null
+    active_if: null
+    hidden: false
+    icon: users
+    feature: guild
+    module: writing
+- model: larpmanager.eventpermission
+  fields:
+    name: Calls
+    descr: Manage the game calls participants must remember
+    slug: orga_exp_calls
+    number: 97
+    config: experience
+    active_if: exp_calls
+    hidden: false
+    icon: bullhorn
+    feature: exp_calls
+    module: experience
+- model: larpmanager.eventpermission
+  fields:
+    name: Exclusive groups
+    descr: Manage the groups of abilities of which a character can obtain only a maximum
+      number
+    slug: orga_exp_exclusives
+    number: 98
+    config: experience
+    active_if: exp_exclusives
+    hidden: false
+    icon: layer-group
+    feature: exp_exclusives
+    module: experience

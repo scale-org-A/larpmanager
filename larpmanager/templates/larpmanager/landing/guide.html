@@ -1,0 +1,40 @@
+{% extends landing_base|default:"larpmanager/landing/base.html" %}
+{% load i18n static %}
+{% block og %}
+    {{ block.super }}
+    {% if guide.video_id %}
+        <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "VideoObject",
+            "name": "{{ guide.title|escapejs }}",
+            "description": "{{ seo_description|escapejs }}",
+            "thumbnailUrl": "https://i.ytimg.com/vi/{{ guide.video_id }}/hqdefault.jpg",
+            "uploadDate": "{{ guide.created|date:'c' }}",
+            "embedUrl": "https://www.youtube.com/embed/{{ guide.video_id }}",
+            "contentUrl": "https://www.youtube.com/watch?v={{ guide.video_id }}"
+        }
+        </script>
+    {% endif %}
+{% endblock og %}
+{% block landing_title %}
+    {{ guide.title }}
+{% endblock landing_title %}
+{% block landing_content %}
+    <div id="article" class="about-prose">
+        {% if guide.video_id %}
+            <iframe class="guide-video"
+                    src="https://www.youtube.com/embed/{{ guide.video_id }}"
+                    title="{{ guide.title }}"
+                    allowfullscreen></iframe>
+        {% endif %}
+        {% if guide.photo %}
+            <div class="article-image">
+                <img src="{{ guide.photo.url }}"
+                     alt="{{ guide.title }}"
+                     class="img-responsive" />
+            </div>
+        {% endif %}
+        <div class="article-content">{{ guide.text | safe }}</div>
+    </div>
+{% endblock landing_content %}

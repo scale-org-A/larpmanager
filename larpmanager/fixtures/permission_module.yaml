@@ -1,0 +1,108 @@
+- model: larpmanager.permissionmodule
+  fields:
+    name: Writing
+    slug: writing
+    order: 50
+    icon: pen-nib
+- model: larpmanager.permissionmodule
+  fields:
+    name: Accounting
+    slug: accounting
+    order: 40
+    icon: calculator
+- model: larpmanager.permissionmodule
+  fields:
+    name: Miscellany
+    slug: miscellany
+    order: 100
+    icon: gear
+- model: larpmanager.permissionmodule
+  fields:
+    name: Registration
+    slug: registration
+    order: 30
+    icon: ticket
+- model: larpmanager.permissionmodule
+  fields:
+    name: Casting
+    slug: casting
+    order: 60
+    icon: scroll
+- model: larpmanager.permissionmodule
+  fields:
+    name: Matchmaker
+    slug: matchmaker
+    order: 65
+    icon: people-arrows
+- model: larpmanager.permissionmodule
+  fields:
+    name: Appearance
+    slug: appearance
+    order: 20
+    icon: palette
+- model: larpmanager.permissionmodule
+  fields:
+    name: Event
+    slug: event
+    order: 10
+    icon: calendar-days
+- model: larpmanager.permissionmodule
+  fields:
+    name: Users
+    slug: users
+    order: 80
+    icon: user
+- model: larpmanager.permissionmodule
+  fields:
+    name: Organization
+    slug: organization
+    order: 0
+    icon: building
+- model: larpmanager.permissionmodule
+  fields:
+    name: Italy
+    slug: italy
+    order: 110
+    icon: pizza-slice
+- model: larpmanager.permissionmodule
+  fields:
+    name: Experience
+    slug: experience
+    order: 45
+    icon: bolt
+- model: larpmanager.permissionmodule
+  fields:
+    name: Events
+    slug: events
+    order: 10
+    icon: calendar-days
+- model: larpmanager.permissionmodule
+  fields:
+    name: Quests
+    slug: quests
+    order: 55
+    icon: puzzle-piece
+- model: larpmanager.permissionmodule
+  fields:
+    name: Communications
+    slug: communications
+    order: 85
+    icon: inbox
+- model: larpmanager.permissionmodule
+  fields:
+    name: Warehouse
+    slug: warehouse
+    order: 95
+    icon: box-open
+- model: larpmanager.permissionmodule
+  fields:
+    name: One-Time
+    slug: onetime
+    order: 120
+    icon: key
+- model: larpmanager.permissionmodule
+  fields:
+    name: Inventory
+    slug: inventory
+    order: 46
+    icon: box-open

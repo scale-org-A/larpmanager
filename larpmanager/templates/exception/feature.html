@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block body_class %}
+    error-page
+{% endblock body_class %}
+{% block title %}
+    {% trans "Activate feature" %}
+{% endblock title %}
+{% block nav %}
+{% endblock nav %}
+{% block content %}
+    <p>{% trans "To use the feature you requested, you need to activate the following feature:" %} {{ feature.name }}</p>
+    {% if feature.descr %}
+        <p>{% trans feature.descr %}</p>
+    {% endif %}
+    {% if feature.tutorial %}
+        <p>
+            <a href="{% url 'tutorials' %}{{ feature.tutorial }}"
+               target="_blank"
+               rel="noopener">
+                <i class="fa-solid fa-graduation-cap"></i>
+                {% trans "Tutorial" %}
+            </a>
+        </p>
+    {% endif %}
+    {% if permission %}
+        <form method="post" action="{{ activate_url }}">
+            {% csrf_token %}
+            {% trans "Do you want to proceed?" %}
+            <button type="submit">{% trans "Activate" %}</button>
+        </form>
+    {% else %}
+        <p>{% trans "Ask the organisers to activate it." %}</p>
+    {% endif %}
+{% endblock content %}

@@ -1,0 +1,65 @@
+{% extends "utils.html" %}
+{% load i18n %}
+{% load show_tags %}
+{% block title %}
+    {% trans "One-Time Content" %} - {{ event.name }}
+{% endblock title %}
+{% block content %}
+    {% include "elements/table/header.html" %}
+    <table id="onetimes" class="go_datatable writing">
+        <thead>
+            <tr>
+                <th></th>
+                <th></th>
+                <th>{% trans "Name" %}</th>
+                <th>{% trans "Description" %}</th>
+                <th>{% trans "File" %}</th>
+                <th>{% trans "Size" %}</th>
+                <th>{% trans "Content Type" %}</th>
+                <th>{% trans "Active" %}</th>
+                <th>{% trans "Tokens" %}</th>
+                <th>{% trans "Created" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for el in list %}
+                <tr id="{{ el.uuid }}">
+                    <td></td>
+                    <td>
+                        <a href="{% url 'orga_onetimes_edit' run.get_slug el.uuid %}"
+                           qtip="{% trans "Edit" %}"><i class="fas fa-edit"></i></a>
+                    </td>
+                    <td>{{ el.name }}</td>
+                    <td>{{ el.description|truncatewords:10 }}</td>
+                    <td>
+                        {% if el.file %}<a href="{{ el.file.url }}"
+                                           target="_blank">{{ el.file.name|basename }}</a>{% endif %}
+                    </td>
+                    <td>{% if el.file_size %}{{ el.file_size|filesizeformat }}{% endif %}</td>
+                    <td>{{ el.content_type }}</td>
+                    <td>
+                        {% if el.active %}
+                            <span class="badge badge-success">{% trans "Active" %}</span>
+                        {% else %}
+                            <span class="badge badge-secondary">{% trans "Inactive" %}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'orga_onetimes_tokens' run.get_slug %}">
+                            {% with stats=el.get_token_stats %}
+                                {% blocktrans with used=stats.used total=stats.total %}{{ used }} / {{ total }} used{% endblocktrans %}
+                            {% endwith %}
+                        </a>
+                    </td>
+                    <td>{{ el.created|date:"SHORT_DATE_FORMAT" }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if not list %}
+        <p class="no-elements-available">
+            {% trans "No one-time content items defined yet. Use the button above to upload the first item." %}
+        </p>
+    {% endif %}
+    {% include "elements/table/footer.html" %}
+{% endblock content %}

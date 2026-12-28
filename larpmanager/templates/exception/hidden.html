@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n static show_tags %}
+{% block body_class %}
+    error-page
+{% endblock body_class %}
+{% block title %}
+    {% trans "Event hidden" %}
+{% endblock title %}
+{% block nav %}
+{% endblock nav %}
+{% block content %}
+    {% trans "The event you requested is only visible to participants logged into the system." %}
+    <div class="spacer-double"></div>
+    {% trans "Wanna connect?" %} <a href="{% url 'login' %}{% auth_next_query %}">{% trans "Login" %}</a>
+{% endblock content %}

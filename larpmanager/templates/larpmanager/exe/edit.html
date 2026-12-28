@@ -1,0 +1,21 @@
+{% extends "utils.html" %}
+{% load i18n tz show_tags static %}
+{% block title %}
+    {% if nonum is None %}
+        {% if num %}
+            {{ name }}
+        {% else %}
+            {% trans "New" %}
+        {% endif %}
+        -
+    {% endif %}
+    {{ form.page_title }}
+{% endblock title %}
+{% block content %}
+    {% include "elements/form/main.html" %}
+    {% include "elements/form/jump_section.js" %}
+    {% if additional %}{{ additional | safe }}{% endif %}
+{% endblock content %}
+{% block js2 %}
+    {% include "elements/working-ticket.js" with edit_uuid=num %}
+{% endblock js2 %}

@@ -1,0 +1,130 @@
+[project]
+name = "larpmanager"
+version = "1.0.0"
+description = "A Django-based web application for managing LARP (Live Action Role-Playing) events"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+license = "AGPL-3.0-or-later"
+authors = [
+  {name = "Scanagatta Mauro"}
+]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Framework :: Django",
+  "Framework :: Django :: 6.1",
+]
+
+dependencies = [
+  "anthropic==2.25.0",
+  "asgiref==3.14.0",
+  "babel==2.19.0",
+  "beautifulsoup4==4.15.0",
+  "bleach[css]==6.4.0",
+  "cryptography==51.0.1",
+  "deepl==2.2.0",
+  "diff-match-patch==20241021",
+  "django==6.1.4",
+  "django-allauth==65.23.3",
+  "django-axes==9.1.1",
+  "django-otp==1.8.1",
+  "qrcode[pil]==8.3.1",
+  "django-clone==5.5.0",
+  "django-colorfield==0.14.0",
+  "django-db-connection-pool==1.2.6",
+  "django-import-export==4.4.8",
+  "django-phonenumber-field==9.1.0",
+  "django-ratelimit==4.1.0",
+  "django-recaptcha==4.1.0",
+  "django-redis==7.0.0",
+  "django-select2==8.4.8",
+  "django-tinymce==5.0.0",
+  "django4-background-tasks==1.2.10",
+  "django-compressor==4.7.0",
+  "django-cors-headers==4.9.0",
+  "django-debug-toolbar==9.0.0",
+  "django-imagekit==6.1.1",
+  "django-paypal==2.1",
+  "django-registration==5.2.1",
+  "django-safedelete==1.5.0",
+  "django-storages[s3]==1.14.6",
+  "gunicorn==27.0.1",
+  "hiredis==3.5.0",
+  "holidays==0.111",
+  "html5lib==1.1",
+  "httpx==0.29.0",
+  "inflection==0.6.1",
+  "lxml==6.2.1",
+  "pandas==3.1.2",
+  "phonenumbers==9.0.46",
+  "pilkit==3.0",
+  "pillow==13.0.0",
+  "playwright==1.66.1",
+  "polib==1.2.0",
+  "psycopg2-binary==2.9.13",
+  "pycountry==26.2.16",
+  "pyjwt==2.15.1",
+  "pytest==9.2.0",
+  "pytest-django==4.14.0",
+  "pytest-playwright==0.10.0",
+  "pytest-rerunfailures==16.7",
+  "pytest-timeout==2.4.0",
+  "pytest-xdist==3.9.0",
+  "python-dateutil==4.0.0",
+  "python-magic==0.4.27",
+  "python-redsys==2.3.1",
+  "python-slugify==9.2.1",
+  "pytz==2026.6",
+  "pyyaml==6.0.5",
+  "requests==2.34.2",
+  "ruff==0.17.8",
+  "setuptools==84.2.1",
+  "stripe==17.2.0",
+  "tzdata==2026.6",
+  "xhtml2pdf==0.2.29",
+  "boto3>=1.42.54",
+]
+
+[tool.setuptools.packages.find]
+include = ["larpmanager*", "main*"]
+
+[tool.djlint]
+ignore="H006,T002"
+extend_exclude="static/,larpmanager/static/"
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["main", "*/migrations/*", "*/tests/*", "scripts/*", "manage.py", ".claude"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.ruff.lint]
+select = ["ALL"]
+
+ignore = [
+	"ISC001", # Implicit string concatenation, ignored to use ruff formatter
+	"E501", # Line too long, ignored to use ruff formatter
+	"D100", # Missing docstring in public module
+	"D104", # Missing docstring in public package
+	"D106", # Missing docstring in public nested class, would be useless on Meta
+    "ANN401",  # Dynamically typed expressions (Any) are disallowed
+    "COM812",  # Trailing comma missing (conflicts with formatter)
+    "TD002",   # Missing author in TODO
+    "TD003",   # Missing issue link in TODO
+    "FIX002",  # Line contains TODO
+    "DJ001",  # TODO remove django-nullable-model-string-field
+]
+
+[tool.ruff.lint.per-file-ignores]
+"larpmanager/apps.py" = ["PLC0415"]  # AppConfig.ready() must defer imports until the registry is populated
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.pylint]
+max-args = 8
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+force-single-line = false

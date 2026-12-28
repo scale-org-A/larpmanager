@@ -1,0 +1,35 @@
+{% extends landing_base|default:"larpmanager/landing/base.html" %}
+{% load i18n static %}
+{% block landing_title %}
+    {{ blog.title }}
+{% endblock landing_title %}
+{% block landing_content %}
+    <div id="article" class="about-prose">
+        <p class="blog-date">{{ blog.publication_date|date:"j F Y" }}</p>
+        <div class="article-content">
+            {% for section in sections %}
+                <{{ section.heading_level }}>{{ section.heading }}</{{ section.heading_level }}>
+                <div class="section-content">{{ section.content | safe }}</div>
+                {% if section.image %}
+                    <div class="section-image">
+                        <div class="image-wrapper">
+                            <img src="{{ section.image.reduced_url }}"
+                                 alt="{{ section.image.info }}"
+                                 {% if section.image.reduced_width %}width="{{ section.image.reduced_width }}" height="{{ section.image.reduced_height }}"{% endif %}
+                                 {% if not forloop.first %}loading="lazy"{% endif %}
+                                 class="img-responsive">
+                        </div>
+                        <div class="image-caption">{{ section.image.info }}</div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <hr />
+        <p>
+            Manage LARP events, tickets, registrations, payments, and characters in one place.
+            You can start using <a href="https://larpmanager.com"
+                                   target="_blank"
+                                   rel="noopener">LarpManager</a> today with no costs, no setup, and no limits.
+        </p>
+    </div>
+{% endblock landing_content %}

@@ -1,0 +1,11 @@
+{% if not iframe %}
+    {% if manage %}
+        {% include "elements/structure/sidebar-manage.html" %}
+    {% elif run %}
+        {% include "elements/structure/sidebar-event.html" %}
+    {% elif is_profile_page %}
+        {% include "elements/structure/sidebar-profile.html" %}
+    {% else %}
+        {% include "elements/structure/sidebar-home.html" %}
+    {% endif %}
+{% endif %}

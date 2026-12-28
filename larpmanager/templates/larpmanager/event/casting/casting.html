@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}
+    Casting {{ gl_name }} - {{ run.search }}
+{% endblock title %}
+{% block content %}
+    <div class="form_container user_resize platform">
+        {% if features.questbuilder %}
+            <p>
+                {% trans "Go to the casting for:" %}
+                {% if not typ %}
+                    <strong>{% trans "Characters" %}</strong>
+                {% else %}
+                    <a href="{% url 'casting' run.get_slug %}">{% trans "Characters" %}</a>
+                {% endif %}
+                {% for qtnum, qt in quest_types.items %}
+                    {% if typ == qtnum %}
+                        | <strong>{{ qt.name }}</strong>
+                    {% else %}
+                        | <a href="{% url 'casting' run.get_slug qt.uuid %}">{{ qt.name }}</a>
+                    {% endif %}
+                {% endfor %}
+            </p>
+        {% endif %}
+        {% if casting_history %}
+            <p>
+                {% if typ %}
+                    <a href="{% url 'casting_history' run.get_slug typ %}">{% trans "Show the history of preferences." %}</a>
+                {% else %}
+                    <a href="{% url 'casting_history' run.get_slug %}">{% trans "Show the history of preferences." %}</a>
+                {% endif %}
+            </p>
+        {% endif %}
+        {% if assigned %}
+            <p>
+                {% trans "Assigned:" %} <b>{{ assigned }}</b>
+            </p>
+        {% else %}
+            <p>{% trans "Enter your preferences here!" %}</p>
+            {% if casting_show_pref %}
+                <p>
+                    {% if typ %}
+                        <a href="{% url 'casting_preferences' run.get_slug typ %}">{% trans "Show the global preferences." %}</a>
+                    {% else %}
+                        <a href="{% url 'casting_preferences' run.get_slug %}">{% trans "Show the global preferences." %}</a>
+                    {% endif %}
+                </p>
+            {% endif %}
+            <form action="{{ request.path }}" method="post" id="casting-form">
+                {% csrf_token %}
+                {% trans "Your preferences" as pref_title %}
+                {% include "elements/casting/preferences_widget.html" %}
+                {% if casting_avoid %}
+                    <p class="casting-avoid">
+                        <i>{% trans "Enter here any element you wish to avoid in the assignment:" %}</i>
+                    </p>
+                    <input type="text" name="avoid" id="avoid" value="{{ avoid }}" />
+                {% endif %}
+                <input type="submit"
+                       name="subm"
+                       id="submit"
+                       value="{% trans "Submit" %}"
+                       class="casting-submit"
+                       data-confirm="{% trans "Confirm your casting preferences?" %}">
+            </form>
+        {% endif %}
+    </div>
+{% endblock content %}
+{% block js %}
+    {% include "elements/casting/preferences_widget.js.html" %}
+{% endblock js %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}
+    {% trans "Collection for" %} {{ coll.display_member }}
+{% endblock title %}
+{% block content %}
+    <div class="form_container user_resize">
+        {% if coll.status == "p" %}
+            <p>{% trans "The collection was delivered to the user" %} {{ coll.member }}</p>
+        {% elif coll.status == "d" %}
+            <p>
+                {% trans "The collection is ready to be delivered, give this link to the recipient:" %}
+                <a href="{% url 'accounting_collection_redeem' coll.redeem_code %}">{% trans "Redeem link" %}</a>
+            </p>
+        {% elif coll.status == "o" %}
+            <p>
+                {% trans "The collection is active! To participate click on the following link, or copy it to whoever you want to get involved:" %}
+                <a href="{% url 'accounting_collection_participate' coll.contribute_code %}">{% trans "Link to participate in" %}</a>
+            </p>
+            <br />
+            <p>
+                {% trans "When you want to close the collection, follow this link. A special redemption code will be generated, to be given to the recipient:" %}<a href="{% url 'accounting_collection_close' coll.contribute_code %}"
+                                                                                                                                                                    data-confirm="{% trans "Close the collection? No further contributions will be possible." %}">{% trans "Close the collection" %}</a>
+            </p>
+            <br />
+        {% endif %}
+        <p>
+            {% trans "Number of participants:" %} <b>{{ list | length }}.</b> {% trans "Total collection:" %} <b>{{ coll.total }}.</b>
+        </p>
+        {% if list %}
+            <p>
+                {% trans "Contributors:" %}
+                {% for el in list %}
+                    {% include "elements/comma.html" %}
+                    {{ el.member.display_member }}
+                {% endfor %}
+            </p>
+        {% endif %}
+    </div>
+{% endblock content %}

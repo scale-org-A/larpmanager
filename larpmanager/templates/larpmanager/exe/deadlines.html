@@ -1,0 +1,14 @@
+{% extends "utils.html" %}
+{% load i18n %}
+{% block title %}
+    {% trans "Deadlines" %} - {% trans "Organization" %}
+{% endblock title %}
+{% block info %}
+    {% trans "Track upcoming event deadlines and identify members who need to be followed up" %}
+{% endblock info %}
+{% block content %}
+    {% for el in list %}
+        <h2>{{ el.run }}</h2>
+        {% include "elements/deadlines.html" with res=el run=el.run %}
+    {% endfor %}
+{% endblock content %}

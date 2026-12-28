@@ -1,0 +1,89 @@
+{% extends "utils.html" %}
+{% load i18n %}
+{% block title %}
+    {% trans "One-Time Access Tokens" %} - {{ event.name }}
+{% endblock title %}
+{% block content %}
+    {% include "elements/table/header.html" %}
+    <table id="onetimes_tokens" class="go_datatable writing">
+        <thead>
+            <tr>
+                <th></th>
+                <th></th>
+                <th>{% trans "Content" %}</th>
+                <th>{% trans "Token" %}</th>
+                <th>{% trans "Access Link" %}</th>
+                <th>{% trans "Note" %}</th>
+                <th>{% trans "Status" %}</th>
+                <th>{% trans "Usage date" %}</th>
+                <th>{% trans "User" %}</th>
+                <th>IP Address</th>
+                <th>{% trans "Created" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for el in list %}
+                <tr id="{{ el.uuid }}">
+                    <td></td>
+                    <td>
+                        <a href="{% url 'orga_onetimes_tokens_edit' run.get_slug el.uuid %}"
+                           qtip="{% trans "Edit" %}"><i class="fas fa-edit"></i></a>
+                    </td>
+                    <td>
+                        <a href="{% url 'orga_onetimes_edit' run.get_slug el.content.uuid %}">{{ el.content.name }}</a>
+                    </td>
+                    <td>
+                        <code>{{ el.token|truncatechars:16 }}</code>
+                    </td>
+                    <td>
+                        <a href="{% url 'onetime_access' el.token %}"
+                           target="_blank"
+                           class="btn btn-sm btn-primary">
+                            <i class="fa fa-external-link"></i> {% trans "Open Link" %}
+                        </a>
+                        <button type="button"
+                                class="btn btn-sm btn-secondary copy-token-url"
+                                data-url="{{ request.scheme }}://{{ request.get_host }}{% url 'onetime_access' el.token %}">
+                            <i class="fa fa-copy"></i> {% trans "Copy URL" %}
+                        </button>
+                    </td>
+                    <td>{{ el.note|truncatewords:10 }}</td>
+                    <td>
+                        {% if el.used %}
+                            <span class="badge badge-danger">{% trans "Used" %}</span>
+                        {% else %}
+                            <span class="badge badge-success">{% trans "Unused" %}</span>
+                        {% endif %}
+                    </td>
+                    <td>{% if el.used_at %}{{ el.used_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}</td>
+                    <td>{% if el.used_by %}{{ el.used_by.get_full_name }}{% endif %}</td>
+                    <td>
+                        {% if el.ip_address %}<code>{{ el.ip_address }}</code>{% endif %}
+                    </td>
+                    <td>{{ el.created|date:"SHORT_DATE_FORMAT" }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if not list %}
+        <p class="no-elements-available">
+            {% trans "No access tokens generated yet. Create one-time content items first, then generate tokens for distribution." %}
+        </p>
+    {% endif %}
+    {% include "elements/table/footer.html" %}
+    <script nonce="{{ csp_nonce }}">
+    document.addEventListener('click', function(event) {
+        const button = event.target.closest('.copy-token-url');
+        if (!button || button.dataset.copied) return;
+        navigator.clipboard.writeText(button.dataset.url).then(function() {
+            const original = button.innerHTML;
+            button.dataset.copied = '1';
+            button.innerHTML = '<i class="fa fa-check"></i> {% filter escapejs %}{% trans "Copied" %}{% endfilter %}';
+            setTimeout(function() {
+                button.innerHTML = original;
+                delete button.dataset.copied;
+            }, 2000);
+        });
+    });
+    </script>
+{% endblock content %}

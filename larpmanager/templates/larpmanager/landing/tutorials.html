@@ -1,0 +1,105 @@
+{% extends landing_base|default:"larpmanager/landing/base.html" %}
+{% load i18n static %}
+{% block landing_title %}
+    {% if intro %}
+        Tutorials
+    {% else %}
+        {{ opened.name }}
+    {% endif %}
+{% endblock landing_title %}
+{% block landing_content %}
+    <div id="tutorials">
+        {% if not iframe %}
+            <div class="column">
+                {% for el in list %}
+                    <a href="{% url 'tutorials' el.2 %}"
+                       {% if el.1 == seq %}class="select"{% endif %}>{{ el.0 }}</a>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="feature">
+            {% if intro %}
+                <p>
+                    <i>
+                    {% trans "With these tutorials, you can learn how to use the tool in no time! You can read them in order, or scroll directly to the one that interests you most." %}</i>
+                </p>
+                <p>
+                    <a href="{% url 'concepts' %}{% if iframe %}?in_iframe=1{% endif %}">{% trans "New here? Start from the key concepts" %}</a>
+                </p>
+            {% endif %}
+            <div id="tutorial-nav" class="anchor-nav"></div>
+            {% if tutorial_translation_missing %}
+                <p role="status">{% trans "No up-to-date translation is available for this tutorial. It is shown in English." %}</p>
+            {% endif %}
+            <div id="tutorial-descr"
+                 {% if tutorial_translation_missing %}lang="en"{% endif %}>{{ opened.descr | safe }}</div>
+            <table class="navig {% if iframe %}hide{% endif %}">
+                <tr>
+                    <td>
+                        {% if prev %}
+                            {% trans "Prev:" %} <a href="{% url 'tutorials' prev.2 %}{% if iframe %}?in_iframe=1{% endif %}">{{ prev.0 }}</a>
+                        {% endif %}
+                    </td>
+                    <td></td>
+                    <td>
+                        {% if next %}
+                            {% trans "Next:" %} <a href="{% url 'tutorials' next.2 %}{% if iframe %}?in_iframe=1{% endif %}">{{ next.0 }}</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+{% endblock landing_content %}
+{% block js2 %}
+    {{ tutorial_heading_slugs|json_script:"tutorial-heading-slugs" }}
+    <script nonce="{{ csp_nonce }}">
+window.addEventListener('DOMContentLoaded', function() {
+    const slugs = JSON.parse(document.getElementById('tutorial-heading-slugs').textContent) || {};
+
+    // hide empty paragraphs coming from the editor
+    document.querySelectorAll('#tutorial-descr p').forEach(function (paragraph) {
+        var val = paragraph.innerHTML.trim();
+        if (val === '' || val === '&nbsp;') {
+            paragraph.style.display = 'none';
+        }
+    });
+
+    // build the anchor nav from h2 headings
+    var nav = document.getElementById('tutorial-nav');
+    document.querySelectorAll('#tutorial-descr h2').forEach(function (heading, index) {
+        var text = heading.textContent;
+        var slug = (slugs.h2 || [])[index];
+        if (!slug) return;
+
+        heading.id = slug;
+
+        var link = document.createElement('a');
+        link.href = '#' + slug;
+        link.textContent = text;
+        nav.appendChild(link);
+    });
+
+    // sub-sections have an anchor too, without an entry in the nav
+    document.querySelectorAll('#tutorial-descr h3').forEach(function (heading, index) {
+        var slug = (slugs.h3 || [])[index];
+        if (slug) heading.id = slug;
+    });
+
+    // all content links open in a new page
+    document.querySelectorAll('#tutorial-descr a').forEach(function (link) {
+        link.setAttribute('target', '_blank');
+    });
+
+    // scroll to the anchor if the page was opened with one
+    var anchor = window.location.hash.substring(1);
+    if (anchor) {
+        var target = document.getElementById(anchor);
+        if (target) {
+            target.scrollIntoView();
+        }
+    }
+
+});
+    </script>
+{% endblock js2 %}

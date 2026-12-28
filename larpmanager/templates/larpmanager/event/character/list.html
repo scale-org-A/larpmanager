@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load show_tags i18n %}
+{% block datatables_css %}
+    {% include "elements/structure/datatables-css.html" %}
+{% endblock datatables_css %}
+{% block datatables_js %}
+    {% include "elements/structure/datatables-js.html" %}
+{% endblock datatables_js %}
+{% block title %}
+    {% trans "Your characters" %} - {{ run.search }}
+{% endblock title %}
+{% block content %}
+    {% if not char_maximum %}
+        <a href="{% url 'character_create' run.get_slug %}" class="add-new">{% trans "Create new character" %}</a>
+        <br />
+    {% endif %}
+    <table id="characters" class="go_datatable">
+        <thead>
+            <tr>
+                <th></th>
+                {% if features.user_character %}<th></th>{% endif %}
+                <th>{{ writing_field_names.name }}</th>
+                {% if features.title %}<th>{{ writing_field_names.title }}</th>{% endif %}
+                <th>{{ writing_field_names.teaser }}</th>
+                {% for idx, _unused in searchable.items %}
+                    {% with questions|get:idx as que %}<th>{{ que.name }}</th>{% endwith %}
+                {% endfor %}
+                {% if approval %}
+                    <th>{% trans "Status" %}</th>
+                {% endif %}
+                {% if features.campaign %}
+                    <th>{% trans "Active" %}</th>
+                {% endif %}
+                {% if features.experience and exp_systems %}
+                    {% for sys in exp_systems %}
+                        <th>{% blocktrans with name=sys.name %}{{ name }} total{% endblocktrans %}</th>
+                        <th>{% blocktrans with name=sys.name %}{{ name }} used{% endblocktrans %}</th>
+                        <th>{% blocktrans with name=sys.name %}{{ name }} available{% endblocktrans %}</th>
+                    {% endfor %}
+                {% endif %}
+                <th>{% trans "Last played" %}</th>
+                {% if exp_user %}<th></th>{% endif %}
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for el in list %}
+                <tr id="{{ el.uuid }}">
+                    <td></td>
+                    {% if features.user_character %}
+                        <td>
+                            <a href="{% url 'character_edit' run.get_slug el.uuid %}"
+                               qtip="{% trans "Edit" %}"><i class="fas fa-edit"></i></a>
+                        </td>
+                    {% endif %}
+                    <td>{{ el.name }}</td>
+                    {% if features.title %}<td>{{ el.title }}</td>{% endif %}
+                    <td>{{ el.teaser | safe | clean_tags | truncatechars:200 }}</td>
+                    {% for idx, _unused in searchable.items %}
+                        {% with el.fields|get:idx as field %}
+                            {% if field %}
+                                <td>{% get_character_field field options %}</td>
+                            {% else %}
+                                <td></td>
+                            {% endif %}
+                        {% endwith %}
+                    {% endfor %}
+                    {% if approval %}<td>{{ el.get_status_display }}</td>{% endif %}
+                    {% if features.campaign %}
+                        <td>
+                            {% if el.addit.inactive != "True" %}<i class="fa fa-check"></i>{% endif %}
+                        </td>
+                    {% endif %}
+                    {% if features.experience %}
+                        {% if exp_systems %}
+                            {% for sys in exp_systems %}
+                                <td>{{ el.addit|get:sys.tot_key }}</td>
+                                <td>{{ el.addit|get:sys.used_key }}</td>
+                                <td>{{ el.addit|get:sys.avail_key }}</td>
+                            {% endfor %}
+                        {% endif %}
+                    {% endif %}
+                    <td>{% if el.last_run %}{{ el.last_run }}{% endif %}</td>
+                    {% if exp_user %}
+                        <td>
+                            <a href="{% url 'character_abilities' run.get_slug el.uuid %}">{% trans "Ability" %}</a>
+                        </td>
+                    {% endif %}
+                    <td>
+                        {% if el.assigned_here %}
+                            <span class="char-choose-badge">{% trans "Selected" %}</span>
+                        {% elif el.addit.inactive != "True" %}
+                            {% if can_select or can_switch %}
+                                <form action="{% url 'character_assign' run.get_slug el.uuid %}"
+                                      method="post"
+                                      class="char-choose-form">
+                                    {% csrf_token %}
+                                    <a href="#" class="char-choose-select">{% trans "Select" %}</a>
+                                </form>
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock content %}
+{% block js %}
+    <script nonce="{{ csp_nonce }}">
+ window.addEventListener('DOMContentLoaded', function() {
+    $(document).on('click', '.char-choose-select', function(e) {
+        e.preventDefault();
+        const form = $(this).closest('form');
+        window.lmConfirm('{% filter escapejs %}{% trans "Are you sure you want to play this character?" %}{% endfilter %}', function() {
+            form.submit();
+        });
+    });
+});
+    </script>
+{% endblock js %}

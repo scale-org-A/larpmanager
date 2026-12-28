@@ -1,0 +1,19 @@
+{% load i18n %}
+<p>{% blocktrans with name=member.name %}Hi {{ name }},{% endblocktrans %}</p>
+<p>{% trans "Thanks for joining LarpManager!" %}</p>
+<p>
+    {% trans "Here's your organization's public page" %}: <a href="https://{{ association.slug }}.larpmanager.com">{{ association.name }}</a>
+</p>
+<p>
+    {% trans "And here's where you manage it" %}: <a href="https://{{ association.slug }}.larpmanager.com/manage">{% trans "Management" %} {{ association.name }}</a>
+</p>
+<p>
+    <b>{% trans "Start here" %}:</b> {% blocktrans with guide_url="https://larpmanager.com/guide/first/" %}watch <a href="{{ guide_url }}">Your first event</a>, a short video with the essential steps to create your first event and open registrations. Following it, you'll complete the "Lite Mode" path and unlock all the features.{% endblocktrans %}
+</p>
+<p>
+    {% blocktrans with discord_url="https://discord.gg/C4KuyQbuft" %}Need help or have ideas? Join our <a href="{{ discord_url }}">Discord</a>, or just reply to this email.{% endblocktrans %}
+</p>
+<p>{% trans "Glad to have you with us!" %}</p>
+<p>
+    <i>{% trans "The LarpManager team" %}</i>
+</p>

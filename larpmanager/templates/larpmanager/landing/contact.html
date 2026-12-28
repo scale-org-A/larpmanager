@@ -1,0 +1,27 @@
+{% extends landing_base|default:"larpmanager/landing/base.html" %}
+{% load i18n static %}
+{% block maintitle %}
+    {% if form %}
+        {% if main_site %}
+            {% trans "Contact us" %}
+        {% else %}
+            {{ block.super }}
+        {% endif %}
+    {% else %}
+        {% trans "Thanks!" %}
+    {% endif %}
+{% endblock maintitle %}
+{% block landing_title %}
+    {% if form %}
+        {% trans "Contact us" %}
+    {% else %}
+        {% trans "Thanks!" %}
+    {% endif %}
+{% endblock landing_title %}
+{% block landing_content %}
+    {% if form %}
+        {% include "elements/structure/contact_form.html" with contact_form=form %}
+    {% else %}
+        <p class="contact-alt">{% trans "Thank you for getting in touch with us, we'll contact you very soon!" %}</p>
+    {% endif %}
+{% endblock landing_content %}

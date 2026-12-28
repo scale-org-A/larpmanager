@@ -1,0 +1,233 @@
+{% load show_tags i18n %}
+{{ exp_calls|json_script:"exp-calls" }}
+<script nonce="{{ csp_nonce }}">
+
+const abilities = {{ available | safe }};
+
+// Calls written in uppercase in the ability descriptions, shown with a hover tooltip
+const callDescr = {};
+JSON.parse(document.getElementById('exp-calls').textContent).forEach(function(call) {
+    if (call.descr) callDescr[call.name] = call.descr;
+});
+const callNames = Object.keys(callDescr).sort(function(a, b) { return b.length - a.length; });
+const callRegex = callNames.length ? new RegExp(
+    '(?<![\\p{L}\\p{N}_&])(' + callNames.map(function(name) {
+        return name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }).join('|') + ')(?![\\p{L}\\p{N}_])', 'gu'
+) : null;
+
+// Split a plain text in text nodes and call spans, the description shown on hover
+function callNodes(text) {
+    if (!callRegex) return [document.createTextNode(text)];
+    const nodes = [];
+    let last = 0;
+    text.replace(callRegex, function(match, name, offset) {
+        nodes.push(document.createTextNode(text.slice(last, offset)));
+        nodes.push($('<span class="exp-call">').attr('data-call-descr', callDescr[name]).text(name)[0]);
+        last = offset + match.length;
+        return match;
+    });
+    nodes.push(document.createTextNode(text.slice(last)));
+    return nodes;
+}
+
+// Replace the calls found in the text nodes of an element
+function wrapCalls(root) {
+    if (!callRegex) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    textNodes.forEach(function(node) {
+        $(node).replaceWith(callNodes(node.nodeValue));
+    });
+}
+
+window.addEventListener('DOMContentLoaded', function() {
+    $('form[enctype="multipart/form-data"]').attr('data-confirm', '{% filter escapejs %}{% trans "Buy the selected ability?" %}{% endfilter %}');
+
+    const typeOrder = {{ type_available | safe }};
+    const typeIds = Object.keys(typeOrder);
+
+    let activeType = null;
+    let selectedUuid = null;
+
+    const $tabs = $('#ability_type_tabs');
+    const $grid = $('#ability_cards_grid');
+    const $emptyMsg = $('#ability_empty_msg');
+    const $search = $('#ability_search');
+    const $submit = $('input[type="submit"]');
+    const $hiddenType = $('#ability_type');
+    const $hiddenAbility = $('#ability_select');
+
+    var labelAll = "{% filter escapejs %}{% trans 'All' %}{% endfilter %}";
+    var labelShowMore = "{% filter escapejs %}{% trans 'Show more' %}{% endfilter %}";
+    var labelShowLess = "{% filter escapejs %}{% trans 'Show less' %}{% endfilter %}";
+    var labelFullDescr = "{% filter escapejs %}{% trans 'Show full description' %}{% endfilter %}";
+    const PAGE_SIZE = 10;
+    let expanded = false;
+
+    function buildTabs() {
+        $tabs.empty();
+        var $allBtn = $('<button>', {
+            type: 'button',
+            text: labelAll,
+            'data-typ': '',
+            'class': 'ability-tab-btn' + (activeType === null ? ' active' : '')
+        });
+        $allBtn.on('click', function() {
+            activeType = null;
+            resetSelection();
+            $tabs.find('.ability-tab-btn').removeClass('active');
+            $(this).addClass('active');
+            renderCards();
+        });
+        $tabs.append($allBtn);
+
+        typeIds.forEach(function(typId) {
+            const name = typeOrder[typId];
+            const $btn = $('<button>', {
+                type: 'button',
+                text: name,
+                'data-typ': typId,
+                'class': 'ability-tab-btn' + (typId === activeType ? ' active' : '')
+            });
+            $btn.on('click', function() {
+                activeType = typId;
+                resetSelection();
+                $tabs.find('.ability-tab-btn').removeClass('active');
+                $(this).addClass('active');
+                renderCards();
+            });
+            $tabs.append($btn);
+        });
+    }
+
+    function resetSelection() {
+        selectedUuid = null;
+        expanded = false;
+        $hiddenType.val('');
+        $hiddenAbility.val('');
+        $submit.prop('disabled', true);
+    }
+
+    function buildCard(uuid, typId, ab) {
+        const isSelected = uuid === selectedUuid;
+        const $card = $('<div>', {
+            'class': 'ability-card' + (isSelected ? ' selected' : ''),
+            'data-uuid': uuid,
+            'data-typ': typId
+        });
+        const $header = $('<div class="ability-card-header">');
+        $header.append($('<span class="ability-card-name">').text(ab.name));
+        const costLabel = ab.system ? ab.cost + ' [' + ab.system + ']' : String(ab.cost);
+        $header.append($('<span class="ability-cost-badge">').text(costLabel));
+        $card.append($header);
+        if (ab.descr) {
+            const stripped = new DOMParser().parseFromString(ab.descr, 'text/html').body.textContent || '';
+            const preview = stripped.length > 100 ? stripped.slice(0, 120) + '...' : stripped;
+            const $descr = $('<p class="ability-card-descr">').append(callNodes(preview + ' '));
+            const $info = $('<span>', {
+                'class': 'ability-descr-open',
+                'aria-label': labelFullDescr
+            }).append($('<i class="fa-solid fa-circle-info">'));
+            const $content = $('<div class="ability-descr-full">');
+            $content.append($('<h3>').text(ab.name));
+            const $full = $('<div>').html(ab.descr);
+            wrapCalls($full[0]);
+            $content.append($full);
+            lmTipBind($info[0], {node: () => $content[0], classes: 'lm-tip-ability'});
+            const modalHtml = $content.prop('outerHTML');
+            $info.on('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                lmTipHide();
+                window.openLmModal(modalHtml, 'popup');
+            });
+            $descr.append($info);
+            $card.append($descr);
+        }
+        if (ab.prereqs && ab.prereqs.length > 0) {
+            const $prereq = $('<p class="ability-card-prereqs">');
+            $prereq.text('{% filter escapejs %}{% trans "Requirements:" %}{% endfilter %} ' + ab.prereqs.join(', '));
+            $card.append($prereq);
+        }
+        if (ab.exclusives && ab.exclusives.length > 0) {
+            const $exclusive = $('<p class="ability-card-prereqs ability-card-exclusive">');
+            $exclusive.text('{% filter escapejs %}{% trans "Exclusive group:" %}{% endfilter %} ' + ab.exclusives.join(', '));
+            $card.append($exclusive);
+        }
+        if (ab.creation_only) {
+            const $creation = $('<p class="ability-card-prereqs ability-card-creation">');
+            $creation.append($('<i class="fa-solid fa-hourglass-half">'));
+            $creation.append(document.createTextNode(' {% filter escapejs %}{% trans "Available only until the character is approved" %}{% endfilter %}'));
+            $card.append($creation);
+        }
+        $card.on('click', function() {
+            selectedUuid = uuid;
+            $hiddenType.val(typId);
+            $hiddenAbility.val(uuid);
+            $submit.prop('disabled', false);
+            $grid.find('.ability-card').removeClass('selected');
+            $(this).addClass('selected');
+        });
+        return $card;
+    }
+
+    function renderCards() {
+        $grid.empty();
+        const query = $search.val().toLowerCase().trim();
+        const allMatches = [];
+
+        var typesToRender = activeType ? [activeType] : typeIds;
+        typesToRender.forEach(function(typId) {
+            const typData = abilities[typId];
+            if (!typData) return;
+            const list = typData.list || {};
+            Object.keys(list).forEach(function(uuid) {
+                const ab = list[uuid];
+                if (query && ab.name.toLowerCase().indexOf(query) === -1) return;
+                allMatches.push({uuid: uuid, typId: typId, ab: ab});
+            });
+        });
+
+        allMatches.sort(function(a, b) { return a.ab.rank - b.ab.rank; });
+
+        if (allMatches.length === 0) {
+            $emptyMsg.show();
+            return;
+        }
+        $emptyMsg.hide();
+
+        const visible = expanded ? allMatches : allMatches.slice(0, PAGE_SIZE);
+        visible.forEach(function(m) {
+            $grid.append(buildCard(m.uuid, m.typId, m.ab));
+        });
+
+        if (allMatches.length > PAGE_SIZE) {
+            const $toggle = $('<button>', {
+                type: 'button',
+                'class': 'ability-show-more-btn',
+                text: expanded ? labelShowLess : labelShowMore
+            });
+            $toggle.on('click', function() {
+                expanded = !expanded;
+                renderCards();
+            });
+            $grid.append($toggle);
+        }
+    }
+
+    $search.on('input', function() {
+        selectedUuid = null;
+        expanded = false;
+        $hiddenType.val('');
+        $hiddenAbility.val('');
+        $submit.prop('disabled', true);
+        renderCards();
+    });
+
+    buildTabs();
+    renderCards();
+});
+
+</script>

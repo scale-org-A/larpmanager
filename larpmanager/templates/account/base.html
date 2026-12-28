@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}
+    {% block head_title %}
+    {% endblock head_title %}
+{% endblock title %}
+{% block js %}
+    <script nonce="{{ csp_nonce }}">
+window.addEventListener('DOMContentLoaded', function() {
+    jQuery(function(){
+       jQuery('.major').remove();
+       jQuery('h1').addClass('major');
+    });
+});
+    </script>
+{% endblock js %}

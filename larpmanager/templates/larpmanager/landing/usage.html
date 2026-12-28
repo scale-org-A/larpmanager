@@ -1,0 +1,68 @@
+{% extends landing_base|default:"larpmanager/landing/base.html" %}
+{% load i18n static %}
+{% block landing_title %}
+    {{ texts.usage_title }}
+{% endblock landing_title %}
+{% block landing_subtitle %}
+{% endblock landing_subtitle %}
+{% block landing_content %}
+    <div class="usage-free">
+        <p class="usage-nocut">
+            <b>LarpManager is free</b>, for every feature, for any number of events and players. Pay only if you want technical support.
+        </p>
+        <ul class="usage-points">
+            <li>
+                <i class="fa-solid fa-calendar-days"></i> Unlimited events
+            </li>
+            <li>
+                <i class="fa-solid fa-users"></i> Unlimited players
+            </li>
+            <li>
+                <i class="fa-solid fa-clipboard-list"></i> Unlimited registrations
+            </li>
+            <li>
+                <i class="fa-solid fa-unlock"></i> Every feature included
+            </li>
+        </ul>
+        <p class="usage-nocut">
+            Ticketing platforms take a cut of every ticket. LarpManager takes nothing: you only pay your payment provider's fees.
+        </p>
+        <a class="btn btn-primary"
+           href="{% url 'get_started' %}"
+           title="Get started">Get started</a>
+    </div>
+    <div class="usage-sections">
+        <div class="usage-section">
+            <h3>
+                <i class="fa-solid fa-server"></i> Prefer your own servers?
+            </h3>
+            <p>
+                LarpManager is open source (AGPL). Host it on your own infrastructure, with all features and your data never leaving your servers. Setup and maintenance are up to you, with no guaranteed SLA.
+            </p>
+            <a class="btn btn-outline"
+               href="https://github.com/LoSkana/larpmanager"
+               target="_blank"
+               rel="noopener noreferrer">View on GitHub</a>
+        </div>
+        <div class="usage-section">
+            <h3>
+                <i class="fa-solid fa-circle-question"></i> How is it free?
+            </h3>
+            <p>
+                LarpManager is made by larp organizers, and will stay open source and free to use. Paid support and <a href="{% url 'donate' %}">contributions</a> keep it free for everyone.
+            </p>
+        </div>
+        <div class="usage-section">
+            <h3>
+                <i class="fa-solid fa-life-ring"></i> Need guaranteed support?
+            </h3>
+            <p>
+                Community support on <a href="{% url 'discord' %}">Discord</a> is free for everyone. If your events need more, we offer priority technical support, guaranteed SLAs, 24/7 infrastructure monitoring and custom feature development.
+            </p>
+            <p>
+                It costs 1 € per registration or 1% of tickets sold, whichever you prefer: no monthly fees, you pay only when your events run.
+            </p>
+            <a class="btn btn-outline" href="{% url 'contact' %}" title="Contact us">Talk to us</a>
+        </div>
+    </div>
+{% endblock landing_content %}

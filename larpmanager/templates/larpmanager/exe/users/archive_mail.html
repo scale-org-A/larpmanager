@@ -1,0 +1,16 @@
+{% extends "utils.html" %}
+{% load i18n %}
+{% block title %}
+    {% trans "Email archive" %} -
+    {% if exe %}
+        {% trans "Organization" %}
+    {% else %}
+        {{ run }}
+    {% endif %}
+{% endblock title %}
+{% block info %}
+    {% trans "Browse all emails sent by the system, with recipient, subject, and delivery status" %}
+{% endblock info %}
+{% block content %}
+    {% include "elements/paginate.html" %}
+{% endblock content %}

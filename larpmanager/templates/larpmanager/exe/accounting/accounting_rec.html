@@ -1,0 +1,94 @@
+{% extends "utils.html" %}
+{% load i18n static %}
+{% block title %}
+    {% trans "Accounting - History" %} - {% trans "Organization" %}
+{% endblock title %}
+{% block info %}
+    {% trans "Track the historical evolution of the organization's global and bank balances over time as interactive charts" %}
+{% endblock info %}
+{% block content %}
+    <h2>{% trans "Global balance" %}</h2>
+    <br />
+    <i>({% trans "Operating margin, taking into account the budgets of completed events, minus credits or tokens issued." %})</i>
+    <div class="spacer-double"></div>
+    <canvas id="globalSumContainer" class="accounting_record"></canvas>
+    <h2>{% trans "Overall balance" %}</h2>
+    <br />
+    <i>({% trans "Net financial availability, held in the organization's bank and financial accounts." %})</i>
+    <div class="spacer-double"></div>
+    <canvas id="bankSumContainer" class="accounting_record"></canvas>
+{% endblock content %}
+{% block js %}
+    <script src="{% static 'node_modules/chart.js/dist/chart.umd.min.js' %}"></script>
+    <script src="{% static 'node_modules/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js' %}"></script>
+    <script src="{% static 'node_modules/chartjs-plugin-zoom/dist/chartjs-plugin-zoom.min.js' %}"></script>
+    <script nonce="{{ csp_nonce }}">
+function balanceChartOptions(label) {
+  return {
+    type: "line",
+    data: { datasets: [{
+      label: label,
+      data: [],
+      fill: true,
+      tension: 0.2,
+      borderWidth: 2,
+      pointRadius: 0
+    }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        x: {
+          type: "time",
+          time: { unit: "day", tooltipFormat: "dd MMM yyyy" },
+          min: new Date({{ start|date:"U" }} * 1000),
+          max: new Date({{ end|date:"U" }} * 1000)
+        },
+        y: {
+          ticks: {
+            callback: function (value) { return "{{ currency_symbol }}" + value.toLocaleString(); }
+          }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function (ctx) { return "{{ currency_symbol }}" + ctx.parsed.y.toLocaleString(); }
+          }
+        },
+        zoom: {
+          zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: "x" },
+          pan: { enabled: true, mode: "x" }
+        }
+      }
+    }
+  };
+}
+
+var globalDataPoints = [
+{% for el in list %}
+  {% include "elements/comma.html" with separator="," %}
+  {x: new Date({{ el.created | date:"U" }} * 1000), y: parseFloat('{{ el.global_sum }}') }
+{% endfor %}
+];
+
+var bankDataPoints = [
+{% for el in list %}
+  {% include "elements/comma.html" with separator="," %}
+  {x: new Date({{ el.created | date:"U" }} * 1000), y: parseFloat('{{ el.bank_sum }}') }
+{% endfor %}
+];
+
+document.addEventListener("DOMContentLoaded", function () {
+  var globalOpts = balanceChartOptions("{% trans "Global balance" %}");
+  globalOpts.data.datasets[0].data = globalDataPoints;
+  new Chart(document.getElementById("globalSumContainer"), globalOpts);
+
+  var bankOpts = balanceChartOptions("{% trans "Overall balance" %}");
+  bankOpts.data.datasets[0].data = bankDataPoints;
+  new Chart(document.getElementById("bankSumContainer"), bankOpts);
+});
+    </script>
+{% endblock js %}

@@ -1,0 +1,20 @@
+{% load i18n %}
+<script nonce="{{ csp_nonce }}">
+
+window['texts'] = {
+    'upd': '{% filter escapejs %}{% trans "Your updated registration total is" %}{% endfilter %}',
+    'alr': '{% filter escapejs %}{% trans "You have already paid" %}{% endfilter %}',
+    'cre': '{% filter escapejs %}{% blocktrans %}{{ credits_name }} to be used:{% endblocktrans %}{% endfilter %}',
+    'tok': '{% filter escapejs %}{% blocktrans %}{{ tokens_name }} to be used:{% endblocktrans %}{% endfilter %}',
+    'pro': '{% filter escapejs %}{% trans "Your registration will now be saved in provisional status. It will be confirmed when your ticket payment is received." %}{% endfilter %}',
+    {% if installment_extras %}
+    'ext': '{% filter escapejs %}{% trans "Installments apply to the ticket price only: the donation and the price of the chosen options are added to the first installment, or to the next one if you add them later." %}{% endfilter %}',
+    {% endif %}
+    'payment': {{ payment_feature | yesno:"true,false" }},
+    {% if membership_fee == 'bundled' %}
+    'mem': '{% filter escapejs %}{% trans "Includes membership fee" %} {{ run.start.year }}: {% endfilter %}',
+    'mem_amount': {{ membership_amount }},
+    'mem_exempt': [{% for ticket_uuid in membership_exempt_tickets %}'{{ ticket_uuid }}'{% if not forloop.last %}, {% endif %}{% endfor %}]
+    {% endif %}
+}
+</script>

@@ -1,0 +1,120 @@
+{% extends "utils.html" %}
+{% load i18n static %}
+{% block title %}
+    Pdf - {{ run.search | truncatechars:50 }}
+{% endblock title %}
+{% block info %}
+    {% trans "Configure PDF template settings and preview or download character sheets" %}
+{% endblock info %}
+{% block content %}
+    <div id="sheet_pdf">
+        <table>
+            <tr>
+                <td>
+                    <a href="{% url 'orga_gallery_pdf' run.get_slug %}" download>{% trans "Gallery Pdf" %}</a>
+                </td>
+                <td>
+                    <a href="{% url 'orga_gallery_test' run.get_slug %}" target="_blank">{% trans "Test gallery" %}</a>
+                </td>
+                <td>
+                    <a href="{% url 'orga_profiles_pdf' run.get_slug %}" download>{% trans "PDF Profiles" %}</a>
+                </td>
+                <td>
+                    <a href="{% url 'orga_characters_pdf_bulk' run.get_slug %}"
+                       target="_blank">{% trans "Bulk download" %}</a>
+                </td>
+                <td>
+                    <a href="{% url 'orga_characters_friendly_bundle_build' run.get_slug %}"
+                       target="_blank">{% trans "All printable sheets" %} (ZIP)</a>
+                </td>
+            </tr>
+        </table>
+        <h2>{% trans "Try the sheet generation" %}</h2>
+        <table class="mob">
+            <tr>
+                <td>
+                    <select id="char">
+                        <option selected disabled>------</option>
+                        {% for ch in list %}<option value="{{ ch.uuid }}">{{ ch }}</option>{% endfor %}
+                    </select>
+                </td>
+                <td>
+                    <a orig="{% url 'orga_characters_sheet_pdf' run.get_slug 0 %}"
+                       class="link"
+                       download>{% trans "Complete sheet (Pdf)" %}</a>
+                </td>
+                <td>
+                    <a orig="{% url 'orga_characters_sheet_test' run.get_slug 0 %}"
+                       class="link"
+                       target="_blank">{% trans "Complete sheet (Test)" %}</a>
+                </td>
+                <td>
+                    <a orig="{% url 'orga_characters_friendly_pdf' run.get_slug 0 %}"
+                       class="link"
+                       download>{% trans "Lightweight sheet (Pdf)" %}</a>
+                </td>
+                <td>
+                    <a orig="{% url 'orga_characters_friendly_test' run.get_slug 0 %}"
+                       class="link"
+                       target="_blank">{% trans "Lightweight sheet (Test)" %}</a>
+                </td>
+            </tr>
+        </table>
+        {% if event.sheet_template %}
+            <p>
+                {% trans "Current template:" %} <a href="{{ event.download_sheet_template }}">{% trans "download" %}</a>
+            </p>
+        {% endif %}
+        <form action="{{ request.path }}"
+              method="post"
+              enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form_container auto_resize">
+                <table class="mob">
+                    {{ form.as_table }}
+                </table>
+                <input type="submit" value="{% trans "Confirm" %}">
+                <span id="pdf_autosave"></span>
+                <div class="spacer-double"></div>
+                <a href="{% url 'orga_pdf_regenerate' run.get_slug %}">{% trans "Regenerate (recreates all pdf: slow)" %}</a>
+            </div>
+        </form>
+    </div>
+{% endblock content %}
+{% block js %}
+    <script nonce="{{ csp_nonce }}">window.addEventListener('DOMContentLoaded', function() {
+    var old = '0'
+$(function(){
+$('#char').change(function() {
+    var id = $(this).val();
+    $('.link').each(function() {
+        var href = $(this).attr('orig');
+        $(this).attr('href', href.replace('0/pdf', id + '/pdf' ));
+    });
+    old = id;
+  });
+
+// Save every change right away, so the generation can be tried without confirming
+$('#sheet_pdf form').on('change', ':input', function() {
+    var form = $('#sheet_pdf form');
+    var status = $('#pdf_autosave');
+    status.text('{% trans "Saving" %}...');
+    $.ajax({
+        url: form.attr('action'),
+        type: 'POST',
+        data: new FormData(form[0]),
+        processData: false,
+        contentType: false,
+        headers: {'X-Requested-With': 'XMLHttpRequest'},
+        success: function() {
+            status.text('{% trans "Saved" %}');
+        },
+        error: function() {
+            status.text('{% trans "Not saved, check the fields" %}');
+        }
+    });
+  });
+});
+});
+    </script>
+{% endblock js %}

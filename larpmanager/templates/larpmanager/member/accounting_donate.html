@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}
+    {% trans "Donation" %}
+{% endblock title %}
+{% block content %}
+    <div class="user_resize platform form_container">
+        {% if invoice %}
+            {% include "elements/payment_go.html" %}
+        {% else %}
+            {% include "elements/payment_form.html" %}
+        {% endif %}
+    </div>
+{% endblock content %}

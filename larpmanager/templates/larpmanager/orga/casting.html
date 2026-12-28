@@ -1,0 +1,193 @@
+{% extends "utils.html" %}
+{% load show_tags i18n static compress %}
+{% block title %}
+    {% trans "Casting" %} {{ gl_name }} - {{ run.search | truncatechars:50 }}
+{% endblock title %}
+{% block info %}
+    {% trans "Assign participants to roles by reviewing their preferences and running the casting optimization algorithm" %}
+{% endblock info %}
+{% block content %}
+    <div id="main_casting">
+        {% if features.questbuilder %}
+            <p>
+                {% trans "Casting management for:" %}
+                {% if not typ %}
+                    <strong>{% trans "characters" %}</strong>
+                {% else %}
+                    <a href="{% url 'orga_casting' run.get_slug %}">{% trans "characters" %}</a>
+                {% endif %}
+                {% for idx, qt in quest_types.items %}
+                    {% if typ == qt.uuid %}
+                        | <strong>{{ qt.name }}</strong>
+                    {% else %}
+                        | <a href="{% url 'orga_casting' run.get_slug qt.uuid %}">{{ qt.name }}</a>
+                    {% endif %}
+                {% endfor %}
+            </p>
+        {% endif %}
+        <form action="{{ request.path }}"
+              method="post"
+              enctype="multipart/form-data">
+            <div class="casting">
+                <p>{{ result }}</p>
+                <details id="not_chosen" class="casting-list hide">
+                    <summary>
+                        <i class="fa-solid fa-user-slash"></i> {% trans "Not chosen" %}: <span class="casting-list-count"></span>
+                        <span class="helptext">({% trans "elements no participant put in their preferences" %})</span>
+                    </summary>
+                    <p class="casting-list-items"></p>
+                </details>
+                <details id="didnt_choose" class="casting-list hide">
+                    <summary>
+                        <i class="fa-solid fa-envelope-open-text"></i> {% trans "Didn't choose" %}: <span class="casting-list-count"></span>
+                        <span class="helptext">({% trans "participants who did not send their preferences" %})</span>
+                    </summary>
+                    <p class="casting-list-items"></p>
+                    <p>
+                        {% trans "Email list" %}: <span class="casting-list-emails"></span>
+                    </p>
+                </details>
+                {% csrf_token %}
+                <details class="casting-filters"
+                         {% if form.has_custom_filters or not casting_feasible %}open{% endif %}>
+                    <summary>
+                        <i class="fa-solid fa-filter"></i> {% trans "Filters" %}
+                        {% if form.has_custom_filters %}
+                            <span class="helptext">({% trans "customized" %})</span>
+                        {% endif %}
+                    </summary>
+                    <table>
+                        <tr>
+                            <th>{% trans "Tier" %}</th>
+                            <td>{{ form.tickets }}</td>
+                        </tr>
+                        <tr>
+                            <th>{% trans "Payment" %}</th>
+                            <td>{{ form.pays }}</td>
+                        </tr>
+                        {% if features.membership %}
+                            <tr>
+                                <th>{% trans "Membership" %}</th>
+                                <td>{{ form.memberships }}</td>
+                            </tr>
+                        {% endif %}
+                        {% if features.faction %}
+                            <tr>
+                                <th>{% trans "Factions" %}</th>
+                                <td>{{ form.factions }}</td>
+                            </tr>
+                        {% endif %}
+                        <tr>
+                            <th></th>
+                            <td>
+                                <input type="submit"
+                                       name='update'
+                                       value="{% trans "Update" %}"
+                                       class="max_width">
+                            </td>
+                        </tr>
+                    </table>
+                </details>
+            </div>
+            <p class="hide">
+                {% trans "Participants:" %} <span id="num_pl"></span>, {% trans "Characters:" %} <span id="num_ch"></span>
+            </p>
+            {% if not casting_feasible %}
+                <hr />
+                <p class="errorlist">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    {% blocktrans %}Casting is not possible: there are {{ casting_shortage }} more participants to assign than available characters.
+                    You can increase "Additional preferences" to assign non-selected characters randomly to some participant,
+                    reduce the participants to cast, or adjust the filters above before running the algorithm.{% endblocktrans %}
+                </p>
+            {% else %}
+                <hr />
+                <div class="centerized">
+                    <button type="button" id="exec">{% trans "Start algorithm" %}</button>
+                </div>
+                <hr />
+                <i>({% trans "The optimal allocation based on the set values is simulated; you can run it as many times as you like before final loading" %})</i>
+                <hr />
+                <p>
+                    <i>{% trans "Guide:" %}
+                        <span class="YES">YES</span> - {% trans "Choice available, click to lock" %},
+                        <span class="NO">NO</span> - {% trans "Choice locked, click to make it available" %},
+                        <span class="MR">MR</span> - {% trans "Mirror type character, not selectable" %},
+                        <span class="CH">CH</span> - {% trans "Character already assigned, not selectable" %},
+                        <span class="EP">EP</span> - {% trans "Preference not valid" %}
+                    </i>
+                </p>
+                <hr />
+                <table id="main_grid">
+                    <thead>
+                    </thead>
+                    <tbody>
+                        <!-- filled later -->
+                    </tbody>
+                </table>
+                <hr />
+                <div id="risultati"></div>
+                <p id="not_assigned_after"></p>
+                <div id="load" class="centerized">
+                    <input id="res" name="res" type="hidden" />
+                    <input type="submit"
+                           id="go"
+                           name="submit"
+                           data-confirm="{% trans "Assign the selected characters to participants? This cannot be undone." %}"
+                           value="{% trans "Upload" %}" />
+                    <p>
+                        {% trans "Assign selected characters to participants." %}
+                        <br />
+                        <i>({% trans "Attention: the operation is final, please double-check the assignments before uploading!" %})</i>
+                    </p>
+                </div>
+            {% endif %}
+        </form>
+        <p id="assegnazioni"></p>
+    </div>
+{% endblock content %}
+{% block js %}
+    <script src="{% static "node_modules/javascript-lp-solver/dist/solver.global.js" %}"></script>
+    <script nonce="{{ csp_nonce }}">
+window['num_pref'] = {{ num_choices }};
+window['choices'] = {{ choices | safe }};
+window['players'] = {{ players | safe }};
+window['chosen'] = {{ chosen | safe }};
+window['not_chosen'] = {{ not_chosen | safe }};
+window['preferences'] = {{ preferences | safe }};
+window['didnt_choose'] = {{ didnt_choose | safe }};
+window['nopes'] = {{ nopes | safe }};
+window['taken'] = {{ taken | safe }};
+window['pref_counts'] = {{ pref_counts | safe }};
+window['mirrors'] = {{ mirrors | safe }};
+window['casting_avoid'] = {{ casting_avoid | yesno:"true,false" }};
+window['avoids'] = {{ avoids | safe }};
+window['csrf_token'] = "{{ csrf_token }}";
+{% if quest_type %}
+window['toggle_url'] = "{% url 'orga_casting_toggle' run.get_slug quest_type.uuid %}";
+window['edit_pref_url'] = {% if casting_orga_edit %}"{% url 'orga_casting_edit' run.get_slug 'MEMBER_UUID' quest_type.uuid %}"{% else %}null{% endif %};
+window['orga_casting_url'] = "{% url 'orga_casting' run.get_slug quest_type.uuid %}";
+{% else %}
+window['toggle_url'] = "{% url 'orga_casting_toggle' run.get_slug %}";
+window['edit_pref_url'] = {% if casting_orga_edit %}"{% url 'orga_casting_edit' run.get_slug 'MEMBER_UUID' %}"{% else %}null{% endif %};
+window['orga_casting_url'] = "{% url 'orga_casting' run.get_slug %}";
+{% endif %}
+
+window['reg_priority'] = {{ reg_priority }};
+window['pay_priority'] = {{ pay_priority }};
+
+window['trads'] = {
+    'g': '{% filter escapejs %}{% trans "Player" %}{% endfilter %}',
+    'p': '{% filter escapejs %}{% trans "Priority" %}{% endfilter %}',
+    'e': '{% filter escapejs %}{% trans "Avoid" %}{% endfilter %}',
+    'na': '{% filter escapejs %}{% trans "Characters left unassigned by the algorithm" %}{% endfilter %}',
+    'op': '{% filter escapejs %}{% trans "Assigned outside expressed preferences" %}{% endfilter %}',
+    'ep': '{% filter escapejs %}{% trans "Edit preferences" %}{% endfilter %}',
+    'nf': '{% filter escapejs %}{% trans "No valid assignment exists with the current constraints: check the included participants and the available characters, then run the algorithm again" %}{% endfilter %}'
+}
+
+    </script>
+    {% compress js %}
+        <script defer src="{% static 'larpmanager/casting.js' %}"></script>
+    {% endcompress %}
+{% endblock js %}

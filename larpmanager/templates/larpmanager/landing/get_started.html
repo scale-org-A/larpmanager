@@ -1,0 +1,68 @@
+{% extends landing_base|default:"larpmanager/landing/base.html" %}
+{% load i18n static %}
+{% block landing_title %}
+    {{ texts.demo_title }}
+{% endblock landing_title %}
+{% block landing_subtitle %}
+    <p>{{ texts.demo_sub | safe }}</p>
+{% endblock landing_subtitle %}
+{% block landing_content %}
+    <div id="lm_get_started">
+        {% include "elements/member/my_hub.html" %}
+        {% if demo_types %}
+            <div class="get-started-demo">
+                <div class="get-started-grid" id="get-started-grid">
+                    {% for demo_type in demo_types %}
+                        <form action="{% url 'get_started' %}"
+                              method="post"
+                              class="get-started-demo-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="demo_uuid" value="{{ demo_type.uuid }}">
+                            {# djlint:off H021 #}
+                            <button type="button"
+                                    class="get-started-card"
+                                    {% if demo_type.color %}style="border-top-color: {{ demo_type.color }};"{% endif %}>
+                                {# djlint:on #}
+                                {% if demo_type.icon %}<i class="{{ demo_type.icon }}"></i>{% endif %}
+                                <span class="get-started-card-name">{{ demo_type.name }}</span>
+                                {% if demo_type.descr %}<span class="get-started-card-descr">{{ demo_type.descr }}</span>{% endif %}
+                            </button>
+                        </form>
+                    {% endfor %}
+                </div>
+                <dialog id="demo-confirm-modal" class="demo-confirm-modal">
+                    <button type="button"
+                            class="demo-confirm-close"
+                            id="demo-confirm-close"
+                            aria-label="{% trans "Close" %}">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                    <div class="demo-confirm-step" id="demo-confirm-step">
+                        <h2>{% trans "Create a new demo" %}</h2>
+                        <p>
+                            {% trans "A new demo organization will be created just for you, ready to explore as you want. This takes a few seconds." %}
+                        </p>
+                        <p>
+                            <i>{% trans "For the best experience, we recommend trying the demo on a computer rather than a phone." %}</i>
+                        </p>
+                        <button type="button"
+                                class="btn btn-primary"
+                                id="demo-confirm-proceed">{% trans "Proceed" %}</button>
+                    </div>
+                    <div class="demo-confirm-step hide" id="demo-building-step">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                        <p>{% trans "Preparing your demo, this takes a few seconds. Please do not close this page!" %}</p>
+                    </div>
+                </dialog>
+            </div>
+            <div class="get-started-divider">
+                <p>{% trans "Ready to set up your own games? Your organization is free." %}</p>
+                <a href="{% url 'get_started_real' %}"
+                   class="btn btn-outline">{% trans "Create your organization" %}</a>
+            </div>
+        {% endif %}
+    </div>
+{% endblock landing_content %}
+{% block js2 %}
+    <script nonce="{{ csp_nonce }}"> window.base_domain = ".{{ association.base_domain }}"; </script>
+{% endblock js2 %}

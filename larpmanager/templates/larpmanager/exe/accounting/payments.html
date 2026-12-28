@@ -1,0 +1,11 @@
+{% extends "utils.html" %}
+{% load i18n show_tags %}
+{% block title %}
+    {% trans "Payments" %} - {% trans "Organization" %}
+{% endblock title %}
+{% block content %}
+    {% include "elements/pending_invoices_exe.html" %}
+    {% include "elements/table/header.html" %}
+    {% include "elements/paginate.html" %}
+    {% include "elements/table/footer.html" %}
+{% endblock content %}

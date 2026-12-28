@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load tz i18n %}
+{% block title %}
+    {% trans "Registration not open" %} - {{ run.search }}
+{% endblock title %}
+{% block content %}
+    {% blocktrans with run=run %}The registrations to the event <i>{{ run }}</i> are not yet open!{% endblocktrans %}
+    <div class="spacer-double"></div>
+    {% if run.registration_open %}
+        {% trans "Will open at:" %} <b>{{ run.registration_open | localtime }}</b>
+    {% endif %}
+{% endblock content %}

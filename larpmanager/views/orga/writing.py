@@ -1,0 +1,713 @@
+# LarpManager - https://larpmanager.com
+# Copyright (C) 2025 Scanagatta Mauro
+#
+# This file is part of LarpManager and is dual-licensed:
+#
+# 1. Under the terms of the GNU Affero General Public License (AGPL) version 3,
+#    as published by the Free Software Foundation. You may use, modify, and
+#    distribute this file under those terms.
+#
+# 2. Under a commercial license, allowing use in closed-source or proprietary
+#    environments without the obligations of the AGPL.
+#
+# If you have obtained this file under the AGPL, and you make it available over
+# a network, you must also make the complete source code available under the same license.
+#
+# For more information or to purchase a commercial license, contact:
+# commercial@larpmanager.com
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later OR Proprietary
+from __future__ import annotations
+
+from django.apps import apps
+from django.contrib.auth.decorators import login_required
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils.html import escape
+from django.utils.translation import gettext_lazy as _
+
+from larpmanager.cache.character import get_event_cache_all, reset_event_cache_all
+from larpmanager.models.casting import Quest, QuestType, Trait
+from larpmanager.models.event import ProgressStep
+from larpmanager.models.form import _get_writing_mapping
+from larpmanager.models.writing import (
+    Character,
+    Faction,
+    Guild,
+    Handout,
+    HandoutTemplate,
+    Plot,
+    PlotCharacterRel,
+    Prologue,
+    PrologueType,
+    RelationshipTag,
+    SpeedLarp,
+    TextVersion,
+    TextVersionChoices,
+    get_event_class_parent,
+    get_event_elements,
+)
+from larpmanager.utils.core.checks import check_event_context
+from larpmanager.utils.core.common import get_handout
+from larpmanager.utils.edit.orga import (
+    OrgaAction,
+    orga_delete,
+    orga_edit,
+    orga_new,
+    orga_versions,
+    orga_view,
+)
+from larpmanager.utils.io.download import export_data
+from larpmanager.utils.io.pdf import print_handout
+from larpmanager.utils.services.writing import retrieve_cache_text_field, writing_list
+
+
+@login_required
+def orga_plots(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Display plots list for event organizers."""
+    context = check_event_context(request, event_slug, "orga_plots")
+    return writing_list(request, context, Plot, "plot")
+
+
+@login_required
+def orga_plots_view(request: HttpRequest, event_slug: str, plot_uuid: str) -> HttpResponse:
+    """View for displaying a specific plot in the organizer interface."""
+    return orga_view(request, event_slug, OrgaAction.PLOTS, plot_uuid)
+
+
+@login_required
+def orga_plots_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Create a plot for an event."""
+    return orga_new(request, event_slug, OrgaAction.PLOTS)
+
+
+@login_required
+def orga_plots_edit(request: HttpRequest, event_slug: str, plot_uuid: str) -> HttpResponse:
+    """Edit or create a plot for an event."""
+    return orga_edit(request, event_slug, OrgaAction.PLOTS, plot_uuid)
+
+
+@login_required
+def orga_plots_delete(request: HttpRequest, event_slug: str, plot_uuid: str) -> HttpResponse:
+    """Delete plot for event."""
+    return orga_delete(request, event_slug, OrgaAction.PLOTS, plot_uuid)
+
+
+@login_required
+def orga_plots_rels_reorder(request: HttpRequest, event_slug: str, character_uuid: str) -> JsonResponse:
+    """Reorder plot-character relationships via drag-and-drop."""
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=405)
+
+    context = check_event_context(request, event_slug, "orga_plots")
+
+    try:
+        character = Character.objects.get(uuid=character_uuid)
+    except Character.DoesNotExist as err:
+        raise Http404 from err
+
+    if character.event_id != context["event"].id:
+        msg = "character wrong event"
+        raise Http404(msg)
+
+    plot_uuids = request.POST.getlist("plot_uuids")
+    rels = {
+        str(rel.plot.uuid): rel for rel in PlotCharacterRel.objects.filter(character=character).select_related("plot")
+    }
+    to_update = []
+    for i, puuid in enumerate(plot_uuids):
+        rel = rels.get(puuid)
+        if rel:
+            rel.order = (i + 1) * 10
+            to_update.append(rel)
+    if to_update:
+        PlotCharacterRel.objects.bulk_update(to_update, ["order"])
+        reset_event_cache_all(context["run"].id)
+
+    return JsonResponse({"ok": True})
+
+
+@login_required
+def orga_plots_versions(request: HttpRequest, event_slug: str, plot_uuid: str) -> HttpResponse:
+    """View for managing plot versions."""
+    return orga_versions(request, event_slug, OrgaAction.PLOTS, plot_uuid)
+
+
+@login_required
+def orga_factions(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Delegate faction management to writing_list view in event context."""
+    # Validate event context and permissions
+    context = check_event_context(request, event_slug, "orga_factions")
+    return writing_list(request, context, Faction, "faction")
+
+
+@login_required
+def orga_factions_view(request: HttpRequest, event_slug: str, faction_uuid: str) -> HttpResponse:
+    """View displaying a specific faction for organizers."""
+    return orga_view(request, event_slug, OrgaAction.FACTIONS, faction_uuid)
+
+
+@login_required
+def orga_factions_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Handle faction editing for event organizers."""
+    return orga_new(request, event_slug, OrgaAction.FACTIONS)
+
+
+@login_required
+def orga_factions_edit(request: HttpRequest, event_slug: str, faction_uuid: str) -> HttpResponse:
+    """Handle faction editing for event organizers."""
+    return orga_edit(request, event_slug, OrgaAction.FACTIONS, faction_uuid)
+
+
+@login_required
+def orga_factions_delete(request: HttpRequest, event_slug: str, faction_uuid: str) -> HttpResponse:
+    """Delete faction for event."""
+    return orga_delete(request, event_slug, OrgaAction.FACTIONS, faction_uuid)
+
+
+@login_required
+def orga_factions_versions(request: HttpRequest, event_slug: str, faction_uuid: str) -> HttpResponse:
+    """Display version history for a faction's description."""
+    return orga_versions(request, event_slug, OrgaAction.FACTIONS, faction_uuid)
+
+
+@login_required
+def orga_guilds(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Delegate guild management to writing_list view in event context."""
+    context = check_event_context(request, event_slug, "orga_guilds")
+    return writing_list(request, context, Guild, "guild")
+
+
+@login_required
+def orga_guilds_view(request: HttpRequest, event_slug: str, guild_uuid: str) -> HttpResponse:
+    """View displaying a specific guild for organizers."""
+    return orga_view(request, event_slug, OrgaAction.GUILDS, guild_uuid)
+
+
+@login_required
+def orga_guilds_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Handle guild creation for event organizers."""
+    return orga_new(request, event_slug, OrgaAction.GUILDS)
+
+
+@login_required
+def orga_guilds_edit(request: HttpRequest, event_slug: str, guild_uuid: str) -> HttpResponse:
+    """Handle guild editing for event organizers."""
+    return orga_edit(request, event_slug, OrgaAction.GUILDS, guild_uuid)
+
+
+@login_required
+def orga_guilds_delete(request: HttpRequest, event_slug: str, guild_uuid: str) -> HttpResponse:
+    """Delete guild for event."""
+    return orga_delete(request, event_slug, OrgaAction.GUILDS, guild_uuid)
+
+
+@login_required
+def orga_guilds_versions(request: HttpRequest, event_slug: str, guild_uuid: str) -> HttpResponse:
+    """Display version history for a guild's description."""
+    return orga_versions(request, event_slug, OrgaAction.GUILDS, guild_uuid)
+
+
+@login_required
+def orga_quest_types(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Display and manage quest types for an event."""
+    # Check event context and permissions for quest types management
+    context = check_event_context(request, event_slug, "orga_quest_types")
+    return writing_list(request, context, QuestType, "quest_type")
+
+
+@login_required
+def orga_quest_types_view(request: HttpRequest, event_slug: str, quest_type_uuid: str) -> HttpResponse:
+    """View quest type details for organizers."""
+    return orga_view(request, event_slug, OrgaAction.QUEST_TYPES, quest_type_uuid)
+
+
+@login_required
+def orga_quest_types_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Create quest types for an event."""
+    return orga_new(request, event_slug, OrgaAction.QUEST_TYPES)
+
+
+@login_required
+def orga_quest_types_edit(request: HttpRequest, event_slug: str, quest_type_uuid: str) -> HttpResponse:
+    """Edit quest types for an event."""
+    return orga_edit(request, event_slug, OrgaAction.QUEST_TYPES, quest_type_uuid)
+
+
+@login_required
+def orga_quest_types_delete(request: HttpRequest, event_slug: str, quest_type_uuid: str) -> HttpResponse:
+    """Delete quest type for event."""
+    return orga_delete(request, event_slug, OrgaAction.QUEST_TYPES, quest_type_uuid)
+
+
+@login_required
+def orga_quest_types_versions(request: HttpRequest, event_slug: str, quest_type_uuid: str) -> HttpResponse:
+    """Display version history for a quest type."""
+    return orga_versions(request, event_slug, OrgaAction.QUEST_TYPES, quest_type_uuid)
+
+
+@login_required
+def orga_quests(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Display event quests list for organizers."""
+    # Validate event access and permissions
+    context = check_event_context(request, event_slug, "orga_quests")
+    return writing_list(request, context, Quest, "quest")
+
+
+@login_required
+def orga_quests_view(request: HttpRequest, event_slug: str, quest_uuid: str) -> HttpResponse:
+    """View for managing quest content in the organization interface."""
+    return orga_view(request, event_slug, OrgaAction.QUESTS, quest_uuid)
+
+
+@login_required
+def orga_quests_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Create a quest for an event."""
+    return orga_new(request, event_slug, OrgaAction.QUESTS)
+
+
+@login_required
+def orga_quests_edit(request: HttpRequest, event_slug: str, quest_uuid: str) -> HttpResponse:
+    """Create a quest for an event."""
+    return orga_edit(request, event_slug, OrgaAction.QUESTS, quest_uuid)
+
+
+@login_required
+def orga_quests_delete(request: HttpRequest, event_slug: str, quest_uuid: str) -> HttpResponse:
+    """Delete quest for event."""
+    return orga_delete(request, event_slug, OrgaAction.QUESTS, quest_uuid)
+
+
+@login_required
+def orga_quests_versions(request: HttpRequest, event_slug: str, quest_uuid: str) -> HttpResponse:
+    """Display version history for a quest."""
+    return orga_versions(request, event_slug, OrgaAction.QUESTS, quest_uuid)
+
+
+@login_required
+def orga_traits(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Display traits management page for event organizers."""
+    context = check_event_context(request, event_slug, "orga_traits")
+    return writing_list(request, context, Trait, "trait")
+
+
+@login_required
+def orga_traits_view(request: HttpRequest, event_slug: str, trait_uuid: str) -> HttpResponse:
+    """Display and manage trait details for event organizers."""
+    return orga_view(request, event_slug, OrgaAction.TRAITS, trait_uuid)
+
+
+@login_required
+def orga_traits_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Handle creation of trait objects for organization events."""
+    return orga_new(request, event_slug, OrgaAction.TRAITS)
+
+
+@login_required
+def orga_traits_edit(request: HttpRequest, event_slug: str, trait_uuid: str) -> HttpResponse:
+    """Handle editing of trait objects for organization events."""
+    return orga_edit(request, event_slug, OrgaAction.TRAITS, trait_uuid)
+
+
+@login_required
+def orga_traits_delete(request: HttpRequest, event_slug: str, trait_uuid: str) -> HttpResponse:
+    """Delete trait for event."""
+    return orga_delete(request, event_slug, OrgaAction.TRAITS, trait_uuid)
+
+
+@login_required
+def orga_traits_versions(request: HttpRequest, event_slug: str, trait_uuid: str) -> HttpResponse:
+    """Display version history for a specific trait."""
+    return orga_versions(request, event_slug, OrgaAction.TRAITS, trait_uuid)
+
+
+@login_required
+def orga_handouts(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Display handouts list for event organizers."""
+    # Check permissions and get event context for handouts feature
+    context = check_event_context(request, event_slug, "orga_handouts")
+    return writing_list(request, context, Handout, "handout")
+
+
+@login_required
+def orga_handouts_test(request: HttpRequest, event_slug: str, handout_uuid: str) -> HttpResponse:
+    """Render a test preview of a handout PDF."""
+    context = check_event_context(request, event_slug, "orga_handouts")
+    get_handout(context, handout_uuid)
+    return render(request, "pdf/sheets/handout.html", context)
+
+
+@login_required
+def orga_handouts_print(request: HttpRequest, event_slug: str, handout_uuid: str) -> HttpResponse:
+    """Generate and return a PDF for a specific handout."""
+    # Check permissions and initialize event context
+    context = check_event_context(request, event_slug, "orga_handouts")
+
+    # Retrieve handout data and add to context
+    get_handout(context, handout_uuid)
+
+    # Return PDF response
+    return print_handout(context)
+
+
+@login_required
+def orga_handouts_view(request: HttpRequest, event_slug: str, handout_uuid: str) -> HttpResponse:
+    """View for displaying a specific handout document for organizers."""
+    # Check organizer permissions for handouts feature
+    context = check_event_context(request, event_slug, "orga_handouts")
+
+    # Fetch the requested handout and add to context
+    get_handout(context, handout_uuid)
+
+    # Render and return the handout document
+    return print_handout(context)
+
+
+@login_required
+def orga_handouts_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Edit handouts for an event."""
+    return orga_new(request, event_slug, OrgaAction.HANDOUTS)
+
+
+@login_required
+def orga_handouts_edit(request: HttpRequest, event_slug: str, handout_uuid: str) -> HttpResponse:
+    """Edit handouts for an event."""
+    return orga_edit(request, event_slug, OrgaAction.HANDOUTS, handout_uuid)
+
+
+@login_required
+def orga_handouts_delete(request: HttpRequest, event_slug: str, handout_uuid: str) -> HttpResponse:
+    """Delete handout for event."""
+    return orga_delete(request, event_slug, OrgaAction.HANDOUTS, handout_uuid)
+
+
+@login_required
+def orga_handouts_versions(request: HttpRequest, event_slug: str, handout_uuid: str) -> HttpResponse:
+    """Get version history for a specific handout."""
+    return orga_versions(request, event_slug, OrgaAction.HANDOUTS, handout_uuid)
+
+
+@login_required
+def orga_handout_templates(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Display handout template list for event organizers."""
+    # Check permissions and retrieve event context
+    context = check_event_context(request, event_slug, "orga_handout_templates")
+    return writing_list(request, context, HandoutTemplate, "handout_template")
+
+
+@login_required
+def orga_handout_templates_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Create handout template for an event."""
+    return orga_new(request, event_slug, OrgaAction.HANDOUT_TEMPLATES)
+
+
+@login_required
+def orga_handout_templates_edit(request: HttpRequest, event_slug: str, handout_template_uuid: str) -> HttpResponse:
+    """Edit handout template for an event."""
+    return orga_edit(request, event_slug, OrgaAction.HANDOUT_TEMPLATES, handout_template_uuid)
+
+
+@login_required
+def orga_handout_templates_delete(request: HttpRequest, event_slug: str, handout_template_uuid: str) -> HttpResponse:
+    """Delete handout template for event."""
+    return orga_delete(request, event_slug, OrgaAction.HANDOUT_TEMPLATES, handout_template_uuid)
+
+
+@login_required
+def orga_prologue_types(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Display prologue types list for event organizers."""
+    # Check permissions and get event context
+    context = check_event_context(request, event_slug, "orga_prologue_types")
+    return writing_list(request, context, PrologueType, "prologue_type")
+
+
+@login_required
+def orga_prologue_types_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Create a prologue type for an event."""
+    return orga_new(request, event_slug, OrgaAction.PROLOGUE_TYPES)
+
+
+@login_required
+def orga_prologue_types_edit(request: HttpRequest, event_slug: str, prologue_type_uuid: str) -> HttpResponse:
+    """Edit or a prologue type for an event."""
+    return orga_edit(request, event_slug, OrgaAction.PROLOGUE_TYPES, prologue_type_uuid)
+
+
+@login_required
+def orga_prologue_types_delete(request: HttpRequest, event_slug: str, prologue_type_uuid: str) -> HttpResponse:
+    """Delete prologue type for event."""
+    return orga_delete(request, event_slug, OrgaAction.PROLOGUE_TYPES, prologue_type_uuid)
+
+
+@login_required
+def orga_prologues(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Display the list of prologues for an event."""
+    context = check_event_context(request, event_slug, "orga_prologues")
+    return writing_list(request, context, Prologue, "prologue")
+
+
+@login_required
+def orga_prologues_view(request: HttpRequest, event_slug: str, prologue_uuid: str) -> HttpResponse:
+    """Render prologue view for event organizers."""
+    return orga_view(request, event_slug, OrgaAction.PROLOGUES, prologue_uuid)
+
+
+@login_required
+def orga_prologues_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Create prologues for an event."""
+    return orga_new(request, event_slug, OrgaAction.PROLOGUES)
+
+
+@login_required
+def orga_prologues_edit(request: HttpRequest, event_slug: str, prologue_uuid: str) -> HttpResponse:
+    """Edit prologues for an event."""
+    return orga_edit(request, event_slug, OrgaAction.PROLOGUES, prologue_uuid)
+
+
+@login_required
+def orga_prologues_delete(request: HttpRequest, event_slug: str, prologue_uuid: str) -> HttpResponse:
+    """Delete prologue for event."""
+    return orga_delete(request, event_slug, OrgaAction.PROLOGUES, prologue_uuid)
+
+
+@login_required
+def orga_prologues_versions(request: HttpRequest, event_slug: str, prologue_uuid: str) -> HttpResponse:
+    """Display version history for a specific prologue."""
+    return orga_versions(request, event_slug, OrgaAction.PROLOGUES, prologue_uuid)
+
+
+@login_required
+def orga_speedlarps(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Display list of speed LARPs for an event."""
+    context = check_event_context(request, event_slug, "orga_speedlarps")
+    return writing_list(request, context, SpeedLarp, "speedlarp")
+
+
+@login_required
+def orga_speedlarps_view(request: HttpRequest, event_slug: str, speedlarp_uuid: str) -> HttpResponse:
+    """View a specific speedlarp for organizers."""
+    return orga_view(request, event_slug, OrgaAction.SPEEDLARPS, speedlarp_uuid)
+
+
+@login_required
+def orga_speedlarps_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Create speedlarp writing content for an event."""
+    return orga_new(request, event_slug, OrgaAction.SPEEDLARPS)
+
+
+@login_required
+def orga_speedlarps_edit(request: HttpRequest, event_slug: str, speedlarp_uuid: str) -> HttpResponse:
+    """Edit speedlarp writing content for an event."""
+    return orga_edit(request, event_slug, OrgaAction.SPEEDLARPS, speedlarp_uuid)
+
+
+@login_required
+def orga_speedlarps_delete(request: HttpRequest, event_slug: str, speedlarp_uuid: str) -> HttpResponse:
+    """Delete speedlarp for event."""
+    return orga_delete(request, event_slug, OrgaAction.SPEEDLARPS, speedlarp_uuid)
+
+
+@login_required
+def orga_speedlarps_versions(request: HttpRequest, event_slug: str, speedlarp_uuid: str) -> HttpResponse:
+    """Display version history for a speedlarp."""
+    return orga_versions(request, event_slug, OrgaAction.SPEEDLARPS, speedlarp_uuid)
+
+
+@login_required
+def orga_assignments(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Render the character assignments page for event organizers."""
+    # Check event permissions and populate context with event cache data
+    context = check_event_context(request, event_slug, "orga_assignments")
+    get_event_cache_all(context)
+    return render(request, "larpmanager/orga/writing/assignments.html", context)
+
+
+@login_required
+def orga_progress_steps(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Return progress steps list for event organization."""
+    # Check permissions and get event context, then return progress steps list
+    context = check_event_context(request, event_slug, "orga_progress_steps")
+    return writing_list(request, context, ProgressStep, "progress_step")
+
+
+@login_required
+def orga_progress_steps_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Create a progress step for an event."""
+    return orga_new(request, event_slug, OrgaAction.PROGRESS_STEPS)
+
+
+@login_required
+def orga_progress_steps_edit(request: HttpRequest, event_slug: str, step_uuid: str) -> HttpResponse:
+    """Edit a progress step for an event."""
+    return orga_edit(request, event_slug, OrgaAction.PROGRESS_STEPS, step_uuid)
+
+
+@login_required
+def orga_progress_steps_delete(request: HttpRequest, event_slug: str, step_uuid: str) -> HttpResponse:
+    """Delete step for event."""
+    return orga_delete(request, event_slug, OrgaAction.PROGRESS_STEPS, step_uuid)
+
+
+@login_required
+def orga_relationship_tags(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Return relationship tags list for event organization."""
+    context = check_event_context(request, event_slug, "orga_relationship_tags")
+    return writing_list(request, context, RelationshipTag, "relationship_tag")
+
+
+@login_required
+def orga_relationship_tags_new(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Create a relationship tag for an event."""
+    return orga_new(request, event_slug, OrgaAction.RELATIONSHIP_TAGS)
+
+
+@login_required
+def orga_relationship_tags_edit(request: HttpRequest, event_slug: str, tag_uuid: str) -> HttpResponse:
+    """Edit a relationship tag for an event."""
+    return orga_edit(request, event_slug, OrgaAction.RELATIONSHIP_TAGS, tag_uuid)
+
+
+@login_required
+def orga_relationship_tags_delete(request: HttpRequest, event_slug: str, tag_uuid: str) -> HttpResponse:
+    """Delete relationship tag for event."""
+    return orga_delete(request, event_slug, OrgaAction.RELATIONSHIP_TAGS, tag_uuid)
+
+
+@login_required
+def orga_export(request: HttpRequest, event_slug: str, export_name: str) -> HttpResponse:
+    """Export data for a specific model in organization context.
+
+    Args:
+        request: HTTP request object
+        event_slug: Event slug
+        export_name: Model name (lowercase)
+
+    Returns:
+        Rendered export template with model data
+
+    """
+    # Check permissions for the specific model
+    perm = f"orga_{export_name}s"
+    context = check_event_context(request, event_slug, perm)
+
+    # Get the model class dynamically
+    model = apps.get_model("larpmanager", export_name.capitalize())
+
+    # Export model data and prepare context
+    context["nm"] = export_name
+    export = export_data(context, model, member_cover=True)[0]
+    _model, context["key"], context["vals"] = export
+
+    return render(request, "larpmanager/orga/export.html", context)
+
+
+@login_required
+def orga_version(request: HttpRequest, event_slug: str, name: str, version_uuid: str) -> HttpResponse:
+    """Render version details for organization text content.
+
+    Args:
+        request: The HTTP request object
+        event_slug: Event slug identifier
+        name: Text type name (e.g., 'chronicle', 'story')
+        version_uuid: Version UUID
+
+    Returns:
+        Rendered HTML response with version details
+    """
+    # Check organization permissions for text type access
+    perm = f"orga_{name}s"
+    context = check_event_context(request, event_slug, perm)
+
+    # Find text type code matching the provided name
+    tp = next(code for code, label in TextVersionChoices.choices if label.lower() == name)
+
+    # Retrieve specific version
+    context["version"] = TextVersion.objects.get(tp=tp, uuid=version_uuid)
+
+    # Map TextVersion type codes to model classes
+    type_to_model = {
+        TextVersionChoices.PLOT: Plot,
+        TextVersionChoices.CHARACTER: Character,
+        TextVersionChoices.FACTION: Faction,
+        TextVersionChoices.QUEST: Quest,
+        TextVersionChoices.TRAIT: Trait,
+        TextVersionChoices.HANDOUT: Handout,
+        TextVersionChoices.PROLOGUE: Prologue,
+        TextVersionChoices.QUEST_TYPE: QuestType,
+        TextVersionChoices.SPEEDLARP: SpeedLarp,
+    }
+
+    # Validate that the version belongs to an entity in this event
+    model_class = type_to_model.get(tp)
+    if model_class:
+        # Get the parent event for this model type
+        parent_event = get_event_class_parent(context["event"].id, model_class, context=context)
+        # Verify the entity exists in this event
+        if not model_class.objects.filter(event=parent_event, id=context["version"].eid).exists():
+            msg = "Version does not belong to this event"
+            raise Http404(msg)
+
+    # Format text for HTML display, escaping user content first
+    context["text"] = escape(context["version"].text).replace("\n", "<br />")
+
+    return render(request, "larpmanager/orga/version.html", context)
+
+
+@login_required
+def orga_reading(request: HttpRequest, event_slug: str) -> HttpResponse:
+    """Display all writing elements for organizer reading/review.
+
+    This function retrieves and displays all writing elements (characters, plots,
+    factions, etc.) for an event organizer to read and review. It checks permissions
+    and filters elements based on enabled features.
+
+    Args:
+        request (HttpRequest): The HTTP request object containing user and session data
+        event_slug (str): Event slug string used to identify the specific event
+
+    Returns:
+        HttpResponse: Rendered reading.html template with context containing all
+                     writing elements available for review
+
+    Raises:
+        PermissionDenied: If user lacks organizer reading permissions for the event
+
+    """
+    # Check user permissions for organizer reading access
+    context = check_event_context(request, event_slug, "orga_reading")
+
+    # Define text fields that need cache retrieval for performance
+    text_fields = ["teaser", "text"]
+
+    # Initialize list to store all writing elements
+    context["alls"] = []
+
+    # Get mapping of model names to their corresponding features
+    mapping = _get_writing_mapping()
+
+    # Iterate through all writing element types to collect enabled ones
+    for typ in [Character, Plot, Faction, Quest, Trait, Prologue, SpeedLarp]:
+        # Get model name from Django model metadata
+        # noinspection PyUnresolvedReferences, PyProtectedMember
+        model_name = typ._meta.model_name  # noqa: SLF001  # Django model metadata
+
+        # Skip this type if its feature is not enabled for the event
+        if mapping.get(model_name) not in context["features"]:
+            continue
+
+        # Retrieve all elements of this type for the current event
+        context["list"] = get_event_elements(context["event"].id, typ, context=context)
+
+        # Cache text fields for performance optimization
+        retrieve_cache_text_field(context, text_fields, typ)
+
+        # Process each element: set display type and generate view URL
+        for el in context["list"]:
+            el.type = _(model_name)
+            el.url = reverse(f"orga_{model_name}s_view", args=[context["run"].get_slug(), el.uuid])
+
+        # Add all elements of this type to the combined list
+        context["alls"].extend(context["list"])
+
+    return render(request, "larpmanager/orga/reading.html", context)
